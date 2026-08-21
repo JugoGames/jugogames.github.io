@@ -3,18 +3,529 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>JugoGames</title>
+    <title>JugoGames // Official Studio Hub</title>
+    
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet">
+
     <style>
-        body { font-family: sans-serif; background: #0f172a; color: #f8fafc; display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 100vh; margin: 0; text-align: center; }
-        h1 { font-size: 2.5rem; color: #38bdf8; margin-bottom: 10px; }
-        p { color: #94a3b8; font-size: 1.1rem; }
-        a { display: inline-block; margin-top: 20px; padding: 12px 24px; background: #2563eb; color: #fff; text-decoration: none; border-radius: 8px; font-weight: bold; }
-        a:hover { background: #1d4ed8; }
+        :root {
+            --bg-dark: #05070d;
+            --neon-cyan: #00f0ff;
+            --neon-pink: #ff0055;
+            --neon-purple: #8a2be2;
+            --card-bg: rgba(10, 15, 30, 0.75);
+            --border-glow: rgba(0, 240, 255, 0.4);
+            --text-main: #f0f6fc;
+            --text-muted: #8b949e;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            user-select: none;
+        }
+
+        body {
+            background-color: var(--bg-dark);
+            color: var(--text-main);
+            font-family: 'Rajdhani', sans-serif;
+            min-height: 100vh;
+            overflow-x: hidden;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: space-between;
+            position: relative;
+        }
+
+        /* Canvas Background */
+        #bg-canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            z-index: 0;
+            pointer-events: none;
+        }
+
+        /* Scanline Overlay */
+        .scanlines {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            background: linear-gradient(
+                rgba(18, 16, 16, 0) 50%, 
+                rgba(0, 0, 0, 0.25) 50%
+            ), linear-gradient(
+                90deg,
+                rgba(255, 0, 0, 0.03),
+                rgba(0, 255, 0, 0.01),
+                rgba(0, 0, 255, 0.03)
+            );
+            background-size: 100% 3px, 6px 100%;
+            z-index: 1;
+            pointer-events: none;
+        }
+
+        /* Main Container */
+        .main-wrapper {
+            position: relative;
+            z-index: 2;
+            width: 100%;
+            max-width: 1100px;
+            padding: 40px 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 35px;
+        }
+
+        /* Header / Studio Logo */
+        .studio-header {
+            text-align: center;
+            margin-top: 20px;
+        }
+
+        .studio-tag {
+            font-family: 'Orbitron', monospace;
+            font-size: 0.85rem;
+            letter-spacing: 6px;
+            color: var(--neon-cyan);
+            text-transform: uppercase;
+            margin-bottom: 8px;
+            display: inline-block;
+            padding: 4px 14px;
+            background: rgba(0, 240, 255, 0.08);
+            border: 1px solid rgba(0, 240, 255, 0.3);
+            border-radius: 4px;
+            box-shadow: 0 0 15px rgba(0, 240, 255, 0.2);
+        }
+
+        .studio-title {
+            font-family: 'Orbitron', sans-serif;
+            font-size: clamp(3rem, 8vw, 5.5rem);
+            font-weight: 900;
+            text-transform: uppercase;
+            letter-spacing: 4px;
+            background: linear-gradient(135deg, #ffffff 0%, var(--neon-cyan) 50%, var(--neon-purple) 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            filter: drop-shadow(0 0 25px rgba(0, 240, 255, 0.6));
+            line-height: 1.1;
+        }
+
+        .studio-subtitle {
+            font-size: 1.25rem;
+            letter-spacing: 2px;
+            color: var(--text-muted);
+            margin-top: 10px;
+        }
+
+        /* Cyberpunk Glass Card */
+        .game-card {
+            background: var(--card-bg);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid var(--border-glow);
+            border-radius: 16px;
+            width: 100%;
+            max-width: 820px;
+            padding: 40px;
+            position: relative;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6),
+                        0 0 30px rgba(0, 240, 255, 0.15),
+                        inset 0 0 20px rgba(0, 240, 255, 0.05);
+            clip-path: polygon(
+                0 0, 
+                calc(100% - 25px) 0, 
+                100% 25px, 
+                100% 100%, 
+                25px 100%, 
+                0 calc(100% - 25px)
+            );
+            transition: transform 0.3s ease, box-shadow 0.3s ease, border-color 0.3s ease;
+        }
+
+        .game-card:hover {
+            transform: translateY(-4px);
+            border-color: var(--neon-cyan);
+            box-shadow: 0 25px 60px rgba(0, 0, 0, 0.8),
+                        0 0 45px rgba(0, 240, 255, 0.3),
+                        inset 0 0 25px rgba(0, 240, 255, 0.1);
+        }
+
+        .card-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 25px;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .status-badge {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-family: 'Orbitron', monospace;
+            font-size: 0.8rem;
+            color: #00ffaa;
+            background: rgba(0, 255, 170, 0.1);
+            border: 1px solid rgba(0, 255, 170, 0.3);
+            padding: 5px 12px;
+            border-radius: 20px;
+            text-transform: uppercase;
+        }
+
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            background-color: #00ffaa;
+            border-radius: 50%;
+            box-shadow: 0 0 10px #00ffaa;
+            animation: pulseDot 1.5s infinite;
+        }
+
+        @keyframes pulseDot {
+            0%, 100% { transform: scale(1); opacity: 1; }
+            50% { transform: scale(1.4); opacity: 0.5; }
+        }
+
+        .platform-tag {
+            font-family: 'Orbitron', monospace;
+            font-size: 0.8rem;
+            color: var(--neon-pink);
+            letter-spacing: 1px;
+        }
+
+        .game-title {
+            font-family: 'Orbitron', sans-serif;
+            font-size: clamp(1.8rem, 4vw, 2.6rem);
+            font-weight: 900;
+            color: #ffffff;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            margin-bottom: 12px;
+            text-shadow: 0 0 15px rgba(255, 255, 255, 0.4);
+        }
+
+        .game-desc {
+            font-size: 1.15rem;
+            line-height: 1.6;
+            color: #cbd5e1;
+            margin-bottom: 30px;
+        }
+
+        /* Features Grid */
+        .features-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-bottom: 35px;
+        }
+
+        .feature-item {
+            background: rgba(255, 255, 255, 0.03);
+            border-left: 3px solid var(--neon-cyan);
+            padding: 12px 16px;
+            border-radius: 0 8px 8px 0;
+        }
+
+        .feature-item h4 {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.9rem;
+            color: var(--neon-cyan);
+            margin-bottom: 4px;
+        }
+
+        .feature-item p {
+            font-size: 0.95rem;
+            color: var(--text-muted);
+        }
+
+        /* Action Buttons */
+        .cta-group {
+            display: flex;
+            gap: 18px;
+            flex-wrap: wrap;
+        }
+
+        .btn {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.95rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            text-decoration: none;
+            padding: 16px 32px;
+            border-radius: 8px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, var(--neon-cyan) 0%, #0077ff 100%);
+            color: #05070d;
+            box-shadow: 0 0 25px rgba(0, 240, 255, 0.5);
+            border: none;
+        }
+
+        .btn-primary:hover {
+            box-shadow: 0 0 40px rgba(0, 240, 255, 0.9);
+            transform: scale(1.03);
+            color: #000;
+        }
+
+        .btn-secondary {
+            background: rgba(255, 255, 255, 0.05);
+            color: #ffffff;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            backdrop-filter: blur(10px);
+        }
+
+        .btn-secondary:hover {
+            background: rgba(255, 0, 85, 0.15);
+            border-color: var(--neon-pink);
+            box-shadow: 0 0 25px rgba(255, 0, 85, 0.4);
+            transform: scale(1.03);
+            color: var(--neon-pink);
+        }
+
+        /* Footer */
+        .studio-footer {
+            position: relative;
+            z-index: 2;
+            width: 100%;
+            max-width: 1100px;
+            padding: 30px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 15px;
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+            font-size: 0.95rem;
+            color: var(--text-muted);
+        }
+
+        .footer-links {
+            display: flex;
+            gap: 20px;
+        }
+
+        .footer-links a {
+            color: var(--text-muted);
+            text-decoration: none;
+            transition: color 0.2s ease;
+        }
+
+        .footer-links a:hover {
+            color: var(--neon-cyan);
+            text-shadow: 0 0 10px var(--neon-cyan);
+        }
+
+        @media (max-width: 650px) {
+            .game-card {
+                padding: 25px;
+                clip-path: none;
+                border-radius: 12px;
+            }
+            .studio-footer {
+                flex-direction: column;
+                text-align: center;
+            }
+            .cta-group {
+                flex-direction: column;
+                width: 100%;
+            }
+            .btn {
+                width: 100%;
+            }
+        }
     </style>
 </head>
 <body>
-    <h1>JugoGames</h1>
-    <p>Official Developer Page</p>
-    <a href="https://jugogames.github.io/global-run-100-gates/">Global Run: 100 Gates & Datenschutzerklärung</a>
+
+    <!-- Retro-Cyber Canvas Animation -->
+    <canvas id="bg-canvas"></canvas>
+    <div class="scanlines"></div>
+
+    <div class="main-wrapper">
+        <!-- Studio Header -->
+        <header class="studio-header">
+            <div class="studio-tag">Autonomous Indie Game Studio</div>
+            <h1 class="studio-title">JUGOGAMES</h1>
+            <p class="studio-subtitle">Next-Gen Cyberpunk Experiences & High-Speed Mobile Gaming</p>
+        </header>
+
+        <!-- Main Game Showcase Card -->
+        <main class="game-card">
+            <div class="card-top">
+                <div class="status-badge">
+                    <span class="status-dot"></span>
+                    Operational // Active Build
+                </div>
+                <div class="platform-tag">ANDROID EXCLUSIVE</div>
+            </div>
+
+            <h2 class="game-title">Global Run: 100 Gates</h2>
+            <p class="game-desc">
+                Ein rasanter, neongetränkter 2D-Cyberpunk Endless Runner mit 100 einzigartigen Toren, weltweitem Echtzeit-Leaderboard, adaptivem Soundtrack und dynamischem Physik-Movement.
+            </p>
+
+            <div class="features-grid">
+                <div class="feature-item">
+                    <h4>100 Cyber Gates</h4>
+                    <p>Dynamische Levelmechaniken & zunehmender Speedrun-Fokus.</p>
+                </div>
+                <div class="feature-item">
+                    <h4>Global Leaderboard</h4>
+                    <p>Echtzeit-Synchronisation & gesicherte Ranglisten.</p>
+                </div>
+                <div class="feature-item">
+                    <h4>Pure Performance</h4>
+                    <p>Optimiert für flüssige 120 FPS High-Refresh-Rate Displays.</p>
+                </div>
+            </div>
+
+            <div class="cta-group">
+                <a href="https://jugogames.github.io/global-run-100-gates/" class="btn btn-primary">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                    Datenschutz & Impressum
+                </a>
+                <a href="https://jugogames.github.io/app-ads.txt" class="btn btn-secondary" target="_blank">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
+                    AdMob app-ads.txt
+                </a>
+            </div>
+        </main>
+    </div>
+
+    <!-- Footer -->
+    <footer class="studio-footer">
+        <div>&copy; 2026 <strong>JugoGames</strong>. All Rights Reserved.</div>
+        <div class="footer-links">
+            <a href="https://jugogames.github.io/global-run-100-gates/">Legal Hub</a>
+            <a href="https://jugogames.github.io/app-ads.txt">Ad Network Verification</a>
+        </div>
+    </footer>
+
+    <!-- Interactive Background Script -->
+    <script>
+        const canvas = document.getElementById('bg-canvas');
+        const ctx = canvas.getContext('2d');
+
+        let width = canvas.width = window.innerWidth;
+        let height = canvas.height = window.innerHeight;
+
+        window.addEventListener('resize', () => {
+            width = canvas.width = window.innerWidth;
+            height = canvas.height = window.innerHeight;
+        });
+
+        // Particles System
+        const particleCount = 70;
+        const particles = [];
+
+        for (let i = 0; i < particleCount; i++) {
+            particles.push({
+                x: Math.random() * width,
+                y: Math.random() * height,
+                vx: (Math.random() - 0.5) * 0.8,
+                vy: (Math.random() - 0.5) * 0.8,
+                size: Math.random() * 2 + 1,
+                alpha: Math.random() * 0.6 + 0.2,
+                color: Math.random() > 0.4 ? '#00f0ff' : '#ff0055'
+            });
+        }
+
+        let gridOffset = 0;
+
+        function drawGrid() {
+            const horizon = height * 0.65;
+            const gridSpacing = 45;
+
+            ctx.strokeStyle = 'rgba(0, 240, 255, 0.12)';
+            ctx.lineWidth = 1;
+
+            // Perspective horizontal lines moving down
+            for (let y = horizon; y < height; y += (y - horizon) * 0.18 + 4) {
+                const currentY = y + (gridOffset % 20);
+                if (currentY > horizon && currentY < height) {
+                    ctx.beginPath();
+                    ctx.moveTo(0, currentY);
+                    ctx.lineTo(width, currentY);
+                    ctx.stroke();
+                }
+            }
+
+            // Radial vanishing lines
+            const fov = width / 2;
+            for (let x = -width; x < width * 2; x += gridSpacing * 1.5) {
+                ctx.beginPath();
+                ctx.moveTo(fov, horizon);
+                ctx.lineTo(x, height);
+                ctx.stroke();
+            }
+
+            gridOffset += 0.4;
+        }
+
+        function render() {
+            ctx.clearRect(0, 0, width, height);
+
+            // Horizon Ambient Glow
+            const glowGradient = ctx.createRadialGradient(
+                width / 2, height * 0.65, 10,
+                width / 2, height * 0.65, width * 0.7
+            );
+            glowGradient.addColorStop(0, 'rgba(138, 43, 226, 0.25)');
+            glowGradient.addColorStop(0.5, 'rgba(0, 240, 255, 0.08)');
+            glowGradient.addColorStop(1, 'rgba(5, 7, 13, 0)');
+            ctx.fillStyle = glowGradient;
+            ctx.fillRect(0, 0, width, height);
+
+            drawGrid();
+
+            // Render Floating Neon Particles
+            for (let i = 0; i < particles.length; i++) {
+                const p = particles[i];
+                p.x += p.vx;
+                p.y += p.vy;
+
+                if (p.x < 0) p.x = width;
+                if (p.x > width) p.x = 0;
+                if (p.y < 0) p.y = height;
+                if (p.y > height) p.y = 0;
+
+                ctx.beginPath();
+                ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+                ctx.fillStyle = p.color;
+                ctx.globalAlpha = p.alpha;
+                ctx.shadowBlur = 12;
+                ctx.shadowColor = p.color;
+                ctx.fill();
+                ctx.shadowBlur = 0;
+                ctx.globalAlpha = 1;
+            }
+
+            requestAnimationFrame(render);
+        }
+
+        render();
+    </script>
 </body>
 </html>
