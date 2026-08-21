@@ -12,12 +12,12 @@
 
     <style>
         :root {
-            --bg-dark: #05070d;
+            --bg-dark: #04060b;
             --neon-cyan: #00f0ff;
             --neon-pink: #ff0055;
-            --neon-purple: #8a2be2;
-            --card-bg: rgba(10, 15, 30, 0.75);
-            --border-glow: rgba(0, 240, 255, 0.4);
+            --neon-purple: #9d4edd;
+            --card-bg: rgba(10, 15, 29, 0.72);
+            --border-glow: rgba(0, 240, 255, 0.35);
             --text-main: #f0f6fc;
             --text-muted: #8b949e;
         }
@@ -42,7 +42,7 @@
             position: relative;
         }
 
-        /* Canvas Background */
+        /* Fullscreen Interactive Canvas */
         #bg-canvas {
             position: fixed;
             top: 0;
@@ -53,7 +53,22 @@
             pointer-events: none;
         }
 
-        /* Scanline Overlay */
+        /* Subtle Ambient Glow Layers */
+        .ambient-glow {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            background: 
+                radial-gradient(circle at 20% 20%, rgba(157, 78, 221, 0.12) 0%, transparent 50%),
+                radial-gradient(circle at 80% 80%, rgba(0, 240, 255, 0.1) 0%, transparent 50%),
+                radial-gradient(circle at 50% 50%, rgba(255, 0, 85, 0.05) 0%, transparent 60%);
+            z-index: 1;
+            pointer-events: none;
+        }
+
+        /* High-Tech Scanline Effect */
         .scanlines {
             position: fixed;
             top: 0;
@@ -62,22 +77,22 @@
             height: 100vh;
             background: linear-gradient(
                 rgba(18, 16, 16, 0) 50%, 
-                rgba(0, 0, 0, 0.25) 50%
+                rgba(0, 0, 0, 0.22) 50%
             ), linear-gradient(
                 90deg,
-                rgba(255, 0, 0, 0.03),
+                rgba(255, 0, 0, 0.02),
                 rgba(0, 255, 0, 0.01),
-                rgba(0, 0, 255, 0.03)
+                rgba(0, 0, 255, 0.02)
             );
             background-size: 100% 3px, 6px 100%;
-            z-index: 1;
+            z-index: 2;
             pointer-events: none;
         }
 
         /* Main Container */
         .main-wrapper {
             position: relative;
-            z-index: 2;
+            z-index: 3;
             width: 100%;
             max-width: 1100px;
             padding: 40px 20px;
@@ -90,39 +105,39 @@
         /* Header / Studio Logo */
         .studio-header {
             text-align: center;
-            margin-top: 20px;
+            margin-top: 15px;
         }
 
         .studio-tag {
             font-family: 'Orbitron', monospace;
-            font-size: 0.85rem;
-            letter-spacing: 6px;
+            font-size: 0.82rem;
+            letter-spacing: 5px;
             color: var(--neon-cyan);
             text-transform: uppercase;
-            margin-bottom: 8px;
+            margin-bottom: 10px;
             display: inline-block;
-            padding: 4px 14px;
+            padding: 5px 16px;
             background: rgba(0, 240, 255, 0.08);
             border: 1px solid rgba(0, 240, 255, 0.3);
             border-radius: 4px;
-            box-shadow: 0 0 15px rgba(0, 240, 255, 0.2);
+            box-shadow: 0 0 20px rgba(0, 240, 255, 0.2);
         }
 
         .studio-title {
             font-family: 'Orbitron', sans-serif;
-            font-size: clamp(3rem, 8vw, 5.5rem);
+            font-size: clamp(3rem, 8vw, 5.2rem);
             font-weight: 900;
             text-transform: uppercase;
             letter-spacing: 4px;
             background: linear-gradient(135deg, #ffffff 0%, var(--neon-cyan) 50%, var(--neon-purple) 100%);
             -webkit-background-clip: text;
             -webkit-text-fill-color: transparent;
-            filter: drop-shadow(0 0 25px rgba(0, 240, 255, 0.6));
+            filter: drop-shadow(0 0 30px rgba(0, 240, 255, 0.6));
             line-height: 1.1;
         }
 
         .studio-subtitle {
-            font-size: 1.25rem;
+            font-size: 1.2rem;
             letter-spacing: 2px;
             color: var(--text-muted);
             margin-top: 10px;
@@ -131,17 +146,17 @@
         /* Cyberpunk Glass Card */
         .game-card {
             background: var(--card-bg);
-            backdrop-filter: blur(16px);
-            -webkit-backdrop-filter: blur(16px);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
             border: 1px solid var(--border-glow);
             border-radius: 16px;
             width: 100%;
             max-width: 820px;
             padding: 40px;
             position: relative;
-            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6),
-                        0 0 30px rgba(0, 240, 255, 0.15),
-                        inset 0 0 20px rgba(0, 240, 255, 0.05);
+            box-shadow: 0 25px 60px rgba(0, 0, 0, 0.7),
+                        0 0 35px rgba(0, 240, 255, 0.12),
+                        inset 0 0 25px rgba(0, 240, 255, 0.04);
             clip-path: polygon(
                 0 0, 
                 calc(100% - 25px) 0, 
@@ -150,15 +165,17 @@
                 25px 100%, 
                 0 calc(100% - 25px)
             );
-            transition: transform 0.3s ease, box-shadow 0.3s ease, border-color 0.3s ease;
+            transition: transform 0.3s cubic-bezier(0.25, 0.8, 0.25, 1), 
+                        box-shadow 0.3s cubic-bezier(0.25, 0.8, 0.25, 1), 
+                        border-color 0.3s ease;
         }
 
         .game-card:hover {
             transform: translateY(-4px);
             border-color: var(--neon-cyan);
-            box-shadow: 0 25px 60px rgba(0, 0, 0, 0.8),
-                        0 0 45px rgba(0, 240, 255, 0.3),
-                        inset 0 0 25px rgba(0, 240, 255, 0.1);
+            box-shadow: 0 30px 70px rgba(0, 0, 0, 0.85),
+                        0 0 45px rgba(0, 240, 255, 0.25),
+                        inset 0 0 30px rgba(0, 240, 255, 0.08);
         }
 
         .card-top {
@@ -179,7 +196,7 @@
             color: #00ffaa;
             background: rgba(0, 255, 170, 0.1);
             border: 1px solid rgba(0, 255, 170, 0.3);
-            padding: 5px 12px;
+            padding: 5px 14px;
             border-radius: 20px;
             text-transform: uppercase;
         }
@@ -202,7 +219,8 @@
             font-family: 'Orbitron', monospace;
             font-size: 0.8rem;
             color: var(--neon-pink);
-            letter-spacing: 1px;
+            letter-spacing: 1.5px;
+            font-weight: 700;
         }
 
         .game-title {
@@ -213,7 +231,7 @@
             letter-spacing: 2px;
             text-transform: uppercase;
             margin-bottom: 12px;
-            text-shadow: 0 0 15px rgba(255, 255, 255, 0.4);
+            text-shadow: 0 0 20px rgba(255, 255, 255, 0.35);
         }
 
         .game-desc {
@@ -234,8 +252,13 @@
         .feature-item {
             background: rgba(255, 255, 255, 0.03);
             border-left: 3px solid var(--neon-cyan);
-            padding: 12px 16px;
+            padding: 14px 18px;
             border-radius: 0 8px 8px 0;
+            transition: background 0.2s ease;
+        }
+
+        .feature-item:hover {
+            background: rgba(0, 240, 255, 0.06);
         }
 
         .feature-item h4 {
@@ -273,33 +296,32 @@
             cursor: pointer;
             transition: all 0.3s ease;
             position: relative;
-            overflow: hidden;
         }
 
         .btn-primary {
             background: linear-gradient(135deg, var(--neon-cyan) 0%, #0077ff 100%);
-            color: #05070d;
-            box-shadow: 0 0 25px rgba(0, 240, 255, 0.5);
+            color: #04060b;
+            box-shadow: 0 0 25px rgba(0, 240, 255, 0.45);
             border: none;
         }
 
         .btn-primary:hover {
-            box-shadow: 0 0 40px rgba(0, 240, 255, 0.9);
+            box-shadow: 0 0 40px rgba(0, 240, 255, 0.85);
             transform: scale(1.03);
             color: #000;
         }
 
         .btn-secondary {
-            background: rgba(255, 255, 255, 0.05);
+            background: rgba(255, 255, 255, 0.04);
             color: #ffffff;
-            border: 1px solid rgba(255, 255, 255, 0.2);
+            border: 1px solid rgba(255, 255, 255, 0.18);
             backdrop-filter: blur(10px);
         }
 
         .btn-secondary:hover {
             background: rgba(255, 0, 85, 0.15);
             border-color: var(--neon-pink);
-            box-shadow: 0 0 25px rgba(255, 0, 85, 0.4);
+            box-shadow: 0 0 30px rgba(255, 0, 85, 0.4);
             transform: scale(1.03);
             color: var(--neon-pink);
         }
@@ -307,7 +329,7 @@
         /* Footer */
         .studio-footer {
             position: relative;
-            z-index: 2;
+            z-index: 3;
             width: 100%;
             max-width: 1100px;
             padding: 30px 20px;
@@ -316,7 +338,7 @@
             align-items: center;
             flex-wrap: wrap;
             gap: 15px;
-            border-top: 1px solid rgba(255, 255, 255, 0.1);
+            border-top: 1px solid rgba(255, 255, 255, 0.08);
             font-size: 0.95rem;
             color: var(--text-muted);
         }
@@ -359,8 +381,9 @@
 </head>
 <body>
 
-    <!-- Retro-Cyber Canvas Animation -->
+    <!-- Liquid High-Tech Particle Canvas -->
     <canvas id="bg-canvas"></canvas>
+    <div class="ambient-glow"></div>
     <div class="scanlines"></div>
 
     <div class="main-wrapper">
@@ -423,7 +446,7 @@
         </div>
     </footer>
 
-    <!-- Interactive Background Script -->
+    <!-- Interactive Neural/Cyber-Dust Script -->
     <script>
         const canvas = document.getElementById('bg-canvas');
         const ctx = canvas.getContext('2d');
@@ -431,101 +454,120 @@
         let width = canvas.width = window.innerWidth;
         let height = canvas.height = window.innerHeight;
 
+        let mouse = { x: null, y: null, radius: 140 };
+
+        window.addEventListener('mousemove', (e) => {
+            mouse.x = e.clientX;
+            mouse.y = e.clientY;
+        });
+
+        window.addEventListener('mouseleave', () => {
+            mouse.x = null;
+            mouse.y = null;
+        });
+
         window.addEventListener('resize', () => {
             width = canvas.width = window.innerWidth;
             height = canvas.height = window.innerHeight;
+            initParticles();
         });
 
-        // Particles System
-        const particleCount = 70;
-        const particles = [];
+        class Particle {
+            constructor() {
+                this.x = Math.random() * width;
+                this.y = Math.random() * height;
+                this.vx = (Math.random() - 0.5) * 0.7;
+                this.vy = (Math.random() - 0.5) * 0.7;
+                this.radius = Math.random() * 2 + 1;
+                this.baseAlpha = Math.random() * 0.4 + 0.3;
+                this.alpha = this.baseAlpha;
+                this.color = Math.random() > 0.45 ? '#00f0ff' : (Math.random() > 0.5 ? '#ff0055' : '#9d4edd');
+            }
 
-        for (let i = 0; i < particleCount; i++) {
-            particles.push({
-                x: Math.random() * width,
-                y: Math.random() * height,
-                vx: (Math.random() - 0.5) * 0.8,
-                vy: (Math.random() - 0.5) * 0.8,
-                size: Math.random() * 2 + 1,
-                alpha: Math.random() * 0.6 + 0.2,
-                color: Math.random() > 0.4 ? '#00f0ff' : '#ff0055'
-            });
-        }
+            update() {
+                this.x += this.vx;
+                this.y += this.vy;
 
-        let gridOffset = 0;
+                // Screen Wrap
+                if (this.x < 0) this.x = width;
+                else if (this.x > width) this.x = 0;
+                if (this.y < 0) this.y = height;
+                else if (this.y > height) this.y = 0;
 
-        function drawGrid() {
-            const horizon = height * 0.65;
-            const gridSpacing = 45;
-
-            ctx.strokeStyle = 'rgba(0, 240, 255, 0.12)';
-            ctx.lineWidth = 1;
-
-            // Perspective horizontal lines moving down
-            for (let y = horizon; y < height; y += (y - horizon) * 0.18 + 4) {
-                const currentY = y + (gridOffset % 20);
-                if (currentY > horizon && currentY < height) {
-                    ctx.beginPath();
-                    ctx.moveTo(0, currentY);
-                    ctx.lineTo(width, currentY);
-                    ctx.stroke();
+                // Gentle Mouse Interaction
+                if (mouse.x !== null && mouse.y !== null) {
+                    let dx = mouse.x - this.x;
+                    let dy = mouse.y - this.y;
+                    let dist = Math.sqrt(dx * dx + dy * dy);
+                    if (dist < mouse.radius) {
+                        let force = (mouse.radius - dist) / mouse.radius;
+                        this.x -= (dx / dist) * force * 2.5;
+                        this.y -= (dy / dist) * force * 2.5;
+                    }
                 }
             }
 
-            // Radial vanishing lines
-            const fov = width / 2;
-            for (let x = -width; x < width * 2; x += gridSpacing * 1.5) {
+            draw() {
                 ctx.beginPath();
-                ctx.moveTo(fov, horizon);
-                ctx.lineTo(x, height);
-                ctx.stroke();
-            }
-
-            gridOffset += 0.4;
-        }
-
-        function render() {
-            ctx.clearRect(0, 0, width, height);
-
-            // Horizon Ambient Glow
-            const glowGradient = ctx.createRadialGradient(
-                width / 2, height * 0.65, 10,
-                width / 2, height * 0.65, width * 0.7
-            );
-            glowGradient.addColorStop(0, 'rgba(138, 43, 226, 0.25)');
-            glowGradient.addColorStop(0.5, 'rgba(0, 240, 255, 0.08)');
-            glowGradient.addColorStop(1, 'rgba(5, 7, 13, 0)');
-            ctx.fillStyle = glowGradient;
-            ctx.fillRect(0, 0, width, height);
-
-            drawGrid();
-
-            // Render Floating Neon Particles
-            for (let i = 0; i < particles.length; i++) {
-                const p = particles[i];
-                p.x += p.vx;
-                p.y += p.vy;
-
-                if (p.x < 0) p.x = width;
-                if (p.x > width) p.x = 0;
-                if (p.y < 0) p.y = height;
-                if (p.y > height) p.y = 0;
-
-                ctx.beginPath();
-                ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
-                ctx.fillStyle = p.color;
-                ctx.globalAlpha = p.alpha;
-                ctx.shadowBlur = 12;
-                ctx.shadowColor = p.color;
+                ctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2);
+                ctx.fillStyle = this.color;
+                ctx.globalAlpha = this.alpha;
+                ctx.shadowBlur = 10;
+                ctx.shadowColor = this.color;
                 ctx.fill();
                 ctx.shadowBlur = 0;
-                ctx.globalAlpha = 1;
             }
-
-            requestAnimationFrame(render);
         }
 
-        render();
+        let particlesArray = [];
+
+        function initParticles() {
+            particlesArray = [];
+            const numParticles = Math.min(Math.floor((width * height) / 12000), 95);
+            for (let i = 0; i < numParticles; i++) {
+                particlesArray.push(new Particle());
+            }
+        }
+
+        function connectParticles() {
+            const maxDistance = 140;
+            for (let a = 0; a < particlesArray.length; a++) {
+                for (let b = a + 1; b < particlesArray.length; b++) {
+                    let dx = particlesArray[a].x - particlesArray[b].x;
+                    let dy = particlesArray[a].y - particlesArray[b].y;
+                    let dist = Math.sqrt(dx * dx + dy * dy);
+
+                    if (dist < maxDistance) {
+                        let opacity = (1 - dist / maxDistance) * 0.22;
+                        ctx.beginPath();
+                        ctx.strokeStyle = '#00f0ff';
+                        ctx.globalAlpha = opacity;
+                        ctx.lineWidth = 1;
+                        ctx.moveTo(particlesArray[a].x, particlesArray[a].y);
+                        ctx.lineTo(particlesArray[b].x, particlesArray[b].y);
+                        ctx.stroke();
+                    }
+                }
+            }
+        }
+
+        initParticles();
+
+        function animate() {
+            ctx.clearRect(0, 0, width, height);
+
+            for (let i = 0; i < particlesArray.length; i++) {
+                particlesArray[i].update();
+                particlesArray[i].draw();
+            }
+
+            connectParticles();
+            ctx.globalAlpha = 1;
+
+            requestAnimationFrame(animate);
+        }
+
+        animate();
     </script>
 </body>
 </html>
