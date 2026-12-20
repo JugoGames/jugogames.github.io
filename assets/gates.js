@@ -1186,7 +1186,7 @@
     c.globalCompositeOperation = 'source-over';
   }
 
-  var passedK = 0;
+  var passedK = 0, GLOW = .3, GLOW_OUT = .42;                              // Stärke des Aufleuchtens, Abklingdauer in Tor-Einheiten (ca. 1,6 bis 2,3 s)
 
   function render(gp, t) {
     var cx = vx + Math.sin(t * .37) * W * .012, i, k, o, gs = [], w0 = clamp(Math.floor(gp), 0, TOTAL), k0 = Math.floor(gp) + 1;
@@ -1195,9 +1195,13 @@
     for (k = Math.max(1, k0); k <= Math.min(TOTAL, k0 + GN); k++) { o = geo(k, gp, cx); if (o) gs.push(o); }
     for (i = 0; i < gs.length && i < NEST; i++) { o = gs[i]; if (o.hw < 2 * D) break; ctx.save(); arch(ctx, o); ctx.clip(); drawWorld(o.k, gp, t, i); ctx.restore(); }
     for (i = gs.length - 1; i >= 0; i--) frame(gs[i], t);
-    if (gs.length) {                                                       // Aufleuchten kurz vor dem Tor
-      var e = smooth(5.5, 1.1, gs[0].Z) * .3;
-      if (e > .01) { var T2 = entry(gs[0].k).T, gr = ctx.createRadialGradient(cx, hz - F * .4, 0, cx, hz - F * .4, Math.max(W, H) * .75); gr.addColorStop(0, css(mix(T2.glow, [255, 255, 255], .3), e)); gr.addColorStop(1, css(T2.glow, 0)); ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = gr; ctx.fillRect(0, 0, W, H); ctx.globalCompositeOperation = 'source-over'; }
+    var eIn = gs.length ? smooth(5.5, 1.1, gs[0].Z) * GLOW : 0,            // Aufleuchten kurz vor dem Tor ...
+        eOut = gp >= 1 ? GLOW * (1 - smooth(0, GLOW_OUT, gp - w0)) : 0,    // ... und sanftes Abklingen nach dem Durchbruch (gleicher Wert wie davor, kein harter Schnitt)
+        eg = eIn + eOut;
+    if (eg > .01) {
+      var T2 = entry(eIn > eOut ? gs[0].k : w0).T, gr = ctx.createRadialGradient(cx, hz - F * .4, 0, cx, hz - F * .4, Math.max(W, H) * .75);
+      gr.addColorStop(0, css(mix(T2.glow, [255, 255, 255], .3), eg)); gr.addColorStop(1, css(T2.glow, 0));
+      ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = gr; ctx.fillRect(0, 0, W, H); ctx.globalCompositeOperation = 'source-over';
     }
     if (dipA > .002) { ctx.fillStyle = 'rgba(5,3,15,' + dipA.toFixed(3) + ')'; ctx.fillRect(0, 0, W, H); }
   }
@@ -1276,7 +1280,9 @@
   if (reduce) { hero.classList.add('is-static'); gp = .55; prepare(gp); render(gp, 3.2); hud(); }
   else { prepare(gp); render(gp, 0); hud(); }
   var rt = 0;
-  window.addEventListener('resize', function () { clearTimeout(rt); rt = setTimeout(function () { if (resize()) { prepare(gp); render(gp, clock); } }, 140); });
+  function sizeKey() { var r = cv.getBoundingClientRect(); return Math.round(r.width) + 'x' + Math.round(r.height) + '@' + (window.devicePixelRatio || 1); }
+  var sk = sizeKey();
+  window.addEventListener('resize', function () { clearTimeout(rt); rt = setTimeout(function () { var n = sizeKey(); if (n === sk) return; sk = n; if (resize()) { prepare(gp); render(gp, clock); } }, 140); });
   if (!reduce) {
     if ('IntersectionObserver' in window) new IntersectionObserver(function (es) { es[0].isIntersecting && !document.hidden ? start() : stop(); }, { threshold: .02 }).observe(cv); else start();
     document.addEventListener('visibilitychange', function () { if (document.hidden) stop(); else start(); });

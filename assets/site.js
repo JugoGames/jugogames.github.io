@@ -79,7 +79,10 @@
   window.addEventListener('scroll', onScroll, { passive: true }); onScroll();
 
   /* ---------- Auftritt beim Scrollen + Zahlen hochzählen ---------- */
-  var rv = document.querySelectorAll('.rv');
+  var rv = document.querySelectorAll('.rv, .hero-in');
+  /* Handy: Der Textblock unter der Tor-Reise wird erst hier versteckt (Klasse 'pre') und blendet beim Scrollen ein. Ohne dieses Skript bleibt er einfach sichtbar. */
+  var heroIn = document.querySelector('.hero-in');
+  if (heroIn && !reduce && 'IntersectionObserver' in window) heroIn.classList.add('pre');
   function countUp(el) {
     var n = parseInt(el.getAttribute('data-n'), 10); if (!n || reduce) { el.textContent = n || el.textContent; return; }
     var t0 = null;

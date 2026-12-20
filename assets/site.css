@@ -71,6 +71,7 @@ h2.title{font-size:clamp(25px,4.2vw,44px);letter-spacing:.07em;text-transform:up
 /* ---------- Held (Startseite): Text links, Tor-Reise rechts ---------- */
 .hero{position:relative;min-height:100vh;min-height:100svh;display:grid;align-items:center;justify-items:start;overflow:hidden;isolation:isolate;padding:92px max(28px,5vw,calc((100vw - var(--maxw)) / 2)) 96px;background:#07020f}
 .hero canvas{position:absolute;inset:0;width:100%;height:100%;z-index:-3;display:block}
+.stage{display:contents}
 .hero::before{content:"";position:absolute;inset:0;z-index:-2;pointer-events:none;background:linear-gradient(90deg,rgba(5,3,15,.82) 0%,rgba(5,3,15,.6) 26%,rgba(5,3,15,.2) 48%,rgba(5,3,15,0) 62%),radial-gradient(90% 70% at 50% 40%,rgba(5,3,15,0) 55%,rgba(5,3,15,.4) 100%)}
 .hero::before{transition:opacity 1.6s ease}.hero.is-finale::before{opacity:.85}
 .hero::after{content:"";position:absolute;left:0;right:0;bottom:0;height:30%;z-index:-1;pointer-events:none;background:linear-gradient(to bottom,rgba(5,3,15,0),var(--bg))}
@@ -105,6 +106,7 @@ h2.title{font-size:clamp(25px,4.2vw,44px);letter-spacing:.07em;text-transform:up
 .cue{position:absolute;left:50%;bottom:16px;width:30px;height:46px;margin-left:-15px;border:2px solid rgba(255,255,255,.35);border-radius:16px;opacity:.8}
 .cue::after{content:"";position:absolute;left:50%;top:9px;width:4px;height:9px;margin-left:-2px;border-radius:3px;background:#fff;animation:cue 1.8s ease-in-out infinite}
 @keyframes cue{0%{transform:translateY(0);opacity:1}70%{transform:translateY(16px);opacity:0}100%{opacity:0}}
+@keyframes cuem{0%{opacity:0;transform:translateY(-7px) rotate(45deg)}35%{opacity:.95}100%{opacity:0;transform:translateY(7px) rotate(45deg)}}
 @media (max-width:899px){
   .hero{align-items:end;justify-items:center;padding:78px 20px 104px}
   .hero::before{background:linear-gradient(0deg,rgba(5,3,15,.9) 0%,rgba(5,3,15,.74) 34%,rgba(5,3,15,.2) 56%,rgba(5,3,15,0) 70%)}
@@ -119,8 +121,23 @@ h2.title{font-size:clamp(25px,4.2vw,44px);letter-spacing:.07em;text-transform:up
   .hud i{width:auto}
   .cue{display:none}
 }
-@media (max-width:599px){.crest{display:none}.hero{padding-top:70px}}
+@media (max-width:599px){
+  /* Handy: Der erste Bildschirm zeigt nur die Tor-Reise. Wappen, Name, Text und Knöpfe folgen darunter und blenden beim Runterscrollen weich ein. */
+  .hero{display:block;align-items:stretch;justify-items:stretch;min-height:0;padding:0;background:var(--bg)}
+  .hero::before,.hero::after{display:none}
+  .stage{display:block;position:relative;height:100vh;height:100svh;overflow:hidden;isolation:isolate;background:#07020f}
+  .stage::before{content:"";position:absolute;inset:0;z-index:-2;pointer-events:none;background:linear-gradient(0deg,rgba(5,3,15,.8) 0%,rgba(5,3,15,.34) 16%,rgba(5,3,15,0) 34%),linear-gradient(180deg,rgba(5,3,15,.5) 0%,rgba(5,3,15,0) 15%)}
+  .stage::after{content:"";position:absolute;left:0;right:0;bottom:0;height:14%;z-index:-1;pointer-events:none;background:linear-gradient(to bottom,rgba(5,3,15,0),var(--bg))}
+  .cue{display:block;bottom:88px;width:26px;height:26px;margin-left:-13px;border:0;border-radius:0;opacity:1;pointer-events:none}
+  .cue::after{left:5px;top:3px;width:12px;height:12px;margin:0;border-radius:0;background:none;border-right:2px solid rgba(255,255,255,.85);border-bottom:2px solid rgba(255,255,255,.85);transform:rotate(45deg);animation:cuem 2.6s ease-in-out infinite;filter:drop-shadow(0 0 6px rgba(44,240,255,.7))}
+  .hero-in{max-width:none;padding:30px 22px 60px;background:radial-gradient(72% 36% at 50% 31%,rgba(255,63,174,.15),rgba(255,63,174,0) 100%)}
+  .crest{display:block;width:min(44vw,172px);height:auto;margin:0 auto 10px}
+  .wordmark{background:none;-webkit-text-fill-color:currentColor;color:#e8ebff}
+  .hero-in.pre{opacity:0;transform:translateY(30px);transition:opacity 1s cubic-bezier(.2,.7,.2,1),transform 1s cubic-bezier(.2,.7,.2,1)}
+  .hero-in.pre.in{opacity:1;transform:none}
+}
 @media (max-width:520px){.hero-in .btn{width:100%;max-width:340px}.hero-in .btn-row{flex-direction:column}.hud-w{font-size:10px}}
+@media (max-width:350px){.nav-in{padding-left:14px;padding-right:14px;gap:10px}.brand{font-size:13px;letter-spacing:.13em;gap:8px}.brand img{width:30px;height:30px}.lang button{padding:8px 9px}.btn{font-size:13px;letter-spacing:.07em;padding-left:14px;padding-right:14px}}
 @media (max-height:620px) and (min-width:900px){.crest{width:min(16vw,140px)}.tagwrap{margin:.5em 0 1em}}
 
 /* ---------- Karten & Raster ---------- */
@@ -257,7 +274,7 @@ dl.facts dd{margin:0;color:var(--ink2)}
 @media (prefers-reduced-motion:reduce){
   html{scroll-behavior:auto}
   *,*::before,*::after{animation:none!important;transition:none!important}
-  .js .rv{opacity:1;transform:none}
+  .js .rv,.hero-in.pre,.hero-in.pre.in{opacity:1;transform:none}
 }
 
 /* Drucken (Datenschutz) */
