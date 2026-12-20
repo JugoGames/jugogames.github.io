@@ -1,573 +1,126 @@
-<!DOCTYPE html>
-<html lang="en">
+
+<!doctype html>
+<html lang="de" data-lang="de">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>JugoGames // Official Studio Hub</title>
-    
-    <!-- Google Fonts -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet">
-
-    <style>
-        :root {
-            --bg-dark: #04060b;
-            --neon-cyan: #00f0ff;
-            --neon-pink: #ff0055;
-            --neon-purple: #9d4edd;
-            --card-bg: rgba(10, 15, 29, 0.72);
-            --border-glow: rgba(0, 240, 255, 0.35);
-            --text-main: #f0f6fc;
-            --text-muted: #8b949e;
-        }
-
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-            user-select: none;
-        }
-
-        body {
-            background-color: var(--bg-dark);
-            color: var(--text-main);
-            font-family: 'Rajdhani', sans-serif;
-            min-height: 100vh;
-            overflow-x: hidden;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: space-between;
-            position: relative;
-        }
-
-        /* Fullscreen Interactive Canvas */
-        #bg-canvas {
-            position: fixed;
-            top: 0;
-            left: 0;
-            width: 100vw;
-            height: 100vh;
-            z-index: 0;
-            pointer-events: none;
-        }
-
-        /* Subtle Ambient Glow Layers */
-        .ambient-glow {
-            position: fixed;
-            top: 0;
-            left: 0;
-            width: 100vw;
-            height: 100vh;
-            background: 
-                radial-gradient(circle at 20% 20%, rgba(157, 78, 221, 0.12) 0%, transparent 50%),
-                radial-gradient(circle at 80% 80%, rgba(0, 240, 255, 0.1) 0%, transparent 50%),
-                radial-gradient(circle at 50% 50%, rgba(255, 0, 85, 0.05) 0%, transparent 60%);
-            z-index: 1;
-            pointer-events: none;
-        }
-
-        /* High-Tech Scanline Effect */
-        .scanlines {
-            position: fixed;
-            top: 0;
-            left: 0;
-            width: 100vw;
-            height: 100vh;
-            background: linear-gradient(
-                rgba(18, 16, 16, 0) 50%, 
-                rgba(0, 0, 0, 0.22) 50%
-            ), linear-gradient(
-                90deg,
-                rgba(255, 0, 0, 0.02),
-                rgba(0, 255, 0, 0.01),
-                rgba(0, 0, 255, 0.02)
-            );
-            background-size: 100% 3px, 6px 100%;
-            z-index: 2;
-            pointer-events: none;
-        }
-
-        /* Main Container */
-        .main-wrapper {
-            position: relative;
-            z-index: 3;
-            width: 100%;
-            max-width: 1100px;
-            padding: 40px 20px;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            gap: 35px;
-        }
-
-        /* Header / Studio Logo */
-        .studio-header {
-            text-align: center;
-            margin-top: 15px;
-        }
-
-        .studio-tag {
-            font-family: 'Orbitron', monospace;
-            font-size: 0.82rem;
-            letter-spacing: 5px;
-            color: var(--neon-cyan);
-            text-transform: uppercase;
-            margin-bottom: 10px;
-            display: inline-block;
-            padding: 5px 16px;
-            background: rgba(0, 240, 255, 0.08);
-            border: 1px solid rgba(0, 240, 255, 0.3);
-            border-radius: 4px;
-            box-shadow: 0 0 20px rgba(0, 240, 255, 0.2);
-        }
-
-        .studio-title {
-            font-family: 'Orbitron', sans-serif;
-            font-size: clamp(3rem, 8vw, 5.2rem);
-            font-weight: 900;
-            text-transform: uppercase;
-            letter-spacing: 4px;
-            background: linear-gradient(135deg, #ffffff 0%, var(--neon-cyan) 50%, var(--neon-purple) 100%);
-            -webkit-background-clip: text;
-            -webkit-text-fill-color: transparent;
-            filter: drop-shadow(0 0 30px rgba(0, 240, 255, 0.6));
-            line-height: 1.1;
-        }
-
-        .studio-subtitle {
-            font-size: 1.2rem;
-            letter-spacing: 2px;
-            color: var(--text-muted);
-            margin-top: 10px;
-        }
-
-        /* Cyberpunk Glass Card */
-        .game-card {
-            background: var(--card-bg);
-            backdrop-filter: blur(20px);
-            -webkit-backdrop-filter: blur(20px);
-            border: 1px solid var(--border-glow);
-            border-radius: 16px;
-            width: 100%;
-            max-width: 820px;
-            padding: 40px;
-            position: relative;
-            box-shadow: 0 25px 60px rgba(0, 0, 0, 0.7),
-                        0 0 35px rgba(0, 240, 255, 0.12),
-                        inset 0 0 25px rgba(0, 240, 255, 0.04);
-            clip-path: polygon(
-                0 0, 
-                calc(100% - 25px) 0, 
-                100% 25px, 
-                100% 100%, 
-                25px 100%, 
-                0 calc(100% - 25px)
-            );
-            transition: transform 0.3s cubic-bezier(0.25, 0.8, 0.25, 1), 
-                        box-shadow 0.3s cubic-bezier(0.25, 0.8, 0.25, 1), 
-                        border-color 0.3s ease;
-        }
-
-        .game-card:hover {
-            transform: translateY(-4px);
-            border-color: var(--neon-cyan);
-            box-shadow: 0 30px 70px rgba(0, 0, 0, 0.85),
-                        0 0 45px rgba(0, 240, 255, 0.25),
-                        inset 0 0 30px rgba(0, 240, 255, 0.08);
-        }
-
-        .card-top {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            margin-bottom: 25px;
-            flex-wrap: wrap;
-            gap: 10px;
-        }
-
-        .status-badge {
-            display: flex;
-            align-items: center;
-            gap: 8px;
-            font-family: 'Orbitron', monospace;
-            font-size: 0.8rem;
-            color: #00ffaa;
-            background: rgba(0, 255, 170, 0.1);
-            border: 1px solid rgba(0, 255, 170, 0.3);
-            padding: 5px 14px;
-            border-radius: 20px;
-            text-transform: uppercase;
-        }
-
-        .status-dot {
-            width: 8px;
-            height: 8px;
-            background-color: #00ffaa;
-            border-radius: 50%;
-            box-shadow: 0 0 10px #00ffaa;
-            animation: pulseDot 1.5s infinite;
-        }
-
-        @keyframes pulseDot {
-            0%, 100% { transform: scale(1); opacity: 1; }
-            50% { transform: scale(1.4); opacity: 0.5; }
-        }
-
-        .platform-tag {
-            font-family: 'Orbitron', monospace;
-            font-size: 0.8rem;
-            color: var(--neon-pink);
-            letter-spacing: 1.5px;
-            font-weight: 700;
-        }
-
-        .game-title {
-            font-family: 'Orbitron', sans-serif;
-            font-size: clamp(1.8rem, 4vw, 2.6rem);
-            font-weight: 900;
-            color: #ffffff;
-            letter-spacing: 2px;
-            text-transform: uppercase;
-            margin-bottom: 12px;
-            text-shadow: 0 0 20px rgba(255, 255, 255, 0.35);
-        }
-
-        .game-desc {
-            font-size: 1.15rem;
-            line-height: 1.6;
-            color: #cbd5e1;
-            margin-bottom: 30px;
-        }
-
-        /* Features Grid */
-        .features-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-            gap: 15px;
-            margin-bottom: 35px;
-        }
-
-        .feature-item {
-            background: rgba(255, 255, 255, 0.03);
-            border-left: 3px solid var(--neon-cyan);
-            padding: 14px 18px;
-            border-radius: 0 8px 8px 0;
-            transition: background 0.2s ease;
-        }
-
-        .feature-item:hover {
-            background: rgba(0, 240, 255, 0.06);
-        }
-
-        .feature-item h4 {
-            font-family: 'Orbitron', sans-serif;
-            font-size: 0.9rem;
-            color: var(--neon-cyan);
-            margin-bottom: 4px;
-        }
-
-        .feature-item p {
-            font-size: 0.95rem;
-            color: var(--text-muted);
-        }
-
-        /* Action Buttons */
-        .cta-group {
-            display: flex;
-            gap: 18px;
-            flex-wrap: wrap;
-        }
-
-        .btn {
-            font-family: 'Orbitron', sans-serif;
-            font-size: 0.95rem;
-            font-weight: 700;
-            text-transform: uppercase;
-            letter-spacing: 2px;
-            text-decoration: none;
-            padding: 16px 32px;
-            border-radius: 8px;
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            gap: 10px;
-            cursor: pointer;
-            transition: all 0.3s ease;
-            position: relative;
-        }
-
-        .btn-primary {
-            background: linear-gradient(135deg, var(--neon-cyan) 0%, #0077ff 100%);
-            color: #04060b;
-            box-shadow: 0 0 25px rgba(0, 240, 255, 0.45);
-            border: none;
-        }
-
-        .btn-primary:hover {
-            box-shadow: 0 0 40px rgba(0, 240, 255, 0.85);
-            transform: scale(1.03);
-            color: #000;
-        }
-
-        .btn-secondary {
-            background: rgba(255, 255, 255, 0.04);
-            color: #ffffff;
-            border: 1px solid rgba(255, 255, 255, 0.18);
-            backdrop-filter: blur(10px);
-        }
-
-        .btn-secondary:hover {
-            background: rgba(255, 0, 85, 0.15);
-            border-color: var(--neon-pink);
-            box-shadow: 0 0 30px rgba(255, 0, 85, 0.4);
-            transform: scale(1.03);
-            color: var(--neon-pink);
-        }
-
-        /* Footer */
-        .studio-footer {
-            position: relative;
-            z-index: 3;
-            width: 100%;
-            max-width: 1100px;
-            padding: 30px 20px;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            flex-wrap: wrap;
-            gap: 15px;
-            border-top: 1px solid rgba(255, 255, 255, 0.08);
-            font-size: 0.95rem;
-            color: var(--text-muted);
-        }
-
-        .footer-links {
-            display: flex;
-            gap: 20px;
-        }
-
-        .footer-links a {
-            color: var(--text-muted);
-            text-decoration: none;
-            transition: color 0.2s ease;
-        }
-
-        .footer-links a:hover {
-            color: var(--neon-cyan);
-            text-shadow: 0 0 10px var(--neon-cyan);
-        }
-
-        @media (max-width: 650px) {
-            .game-card {
-                padding: 25px;
-                clip-path: none;
-                border-radius: 12px;
-            }
-            .studio-footer {
-                flex-direction: column;
-                text-align: center;
-            }
-            .cta-group {
-                flex-direction: column;
-                width: 100%;
-            }
-            .btn {
-                width: 100%;
-            }
-        }
-    </style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>JugoGames – Indie-Studio für Handyspiele</title>
+<meta name="description" content="JugoGames ist ein kleines Indie-Studio für Handyspiele. Aktuell: «Global Run 100 Gates» – renne durch 100 Tore und kämpfe um Platz 1 der Weltrangliste. Mit Links zu Google Play, Datenschutz und Konto-Löschung.">
+<meta name="robots" content="index,follow">
+<meta name="theme-color" content="#05030f">
+<meta name="color-scheme" content="dark">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<link rel="canonical" href="https://jugogames.github.io/">
+<link rel="icon" href="favicon.ico" sizes="16x16 32x32 48x48">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32x32.png">
+<link rel="icon" type="image/png" sizes="16x16" href="favicon-16x16.png">
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
+<link rel="manifest" href="site.webmanifest">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="JugoGames">
+<meta property="og:title" content="JugoGames – Indie-Studio für Handyspiele">
+<meta property="og:description" content="JugoGames ist ein kleines Indie-Studio für Handyspiele. Aktuell: «Global Run 100 Gates» – renne durch 100 Tore und kämpfe um Platz 1 der Weltrangliste. Mit Links zu Google Play, Datenschutz und Konto-Löschung.">
+<meta property="og:url" content="https://jugogames.github.io/">
+<meta property="og:image" content="https://jugogames.github.io/og-image.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:locale" content="de_CH">
+<meta property="og:locale:alternate" content="en_US">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://jugogames.github.io/og-image.jpg">
+<link rel="preload" href="assets/fonts/orbitron-black.woff" as="font" type="font/woff" crossorigin>
+<link rel="stylesheet" href="assets/site.css">
+<script>document.documentElement.className+=' js'</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://jugogames.github.io/#org","name":"JugoGames","url":"https://jugogames.github.io/","logo":"https://jugogames.github.io/icon-512.png","sameAs":["https://www.youtube.com/@JugoGamesDEV","https://www.tiktok.com/@jugogamesdev","https://www.snapchat.com/add/jugogamesdev","https://www.twitch.tv/jugo8953"]},{"@type":"WebSite","@id":"https://jugogames.github.io/#site","url":"https://jugogames.github.io/","name":"JugoGames","inLanguage":["de","en"],"publisher":{"@id":"https://jugogames.github.io/#org"}}]}</script>
 </head>
-<body>
+<body class="" data-title-de="JugoGames – Indie-Studio für Handyspiele" data-title-en="JugoGames – Indie studio for mobile games" data-desc-de="JugoGames ist ein kleines Indie-Studio für Handyspiele. Aktuell: «Global Run 100 Gates» – renne durch 100 Tore und kämpfe um Platz 1 der Weltrangliste. Mit Links zu Google Play, Datenschutz und Konto-Löschung." data-desc-en="JugoGames is a small indie studio for mobile games. Now playing: “Global Run 100 Gates” – run through 100 gates and fight for number one on the global leaderboard. With links to Google Play, privacy and account deletion.">
+<a class="skip" href="#main"><span data-l="de" lang="de">Zum Inhalt springen</span><span data-l="en" lang="en">Skip to content</span></a>
+<header class="nav" id="top">
+  <div class="nav-in">
+    <a class="brand" href="./" aria-label="JugoGames"><img src="favicon-48x48.png" alt="" width="34" height="34"><span>JugoGames</span></a>
+    <nav class="nav-links" aria-label="Hauptmenü">
+      <a href="#spiel"><span data-l="de" lang="de">Spiel</span><span data-l="en" lang="en">Game</span></a>
+      <a href="#folgen"><span data-l="de" lang="de">Folgen</span><span data-l="en" lang="en">Follow</span></a>
+      <a href="#rechtliches"><span data-l="de" lang="de">Rechtliches</span><span data-l="en" lang="en">Legal</span></a>
+    </nav>
+    <div class="lang" role="group" aria-label="Sprache / Language"><button type="button" data-set="de" aria-pressed="true">DE</button><button type="button" data-set="en" aria-pressed="false">EN</button></div>
+  </div>
+</header>
 
-    <!-- Liquid High-Tech Particle Canvas -->
-    <canvas id="bg-canvas"></canvas>
-    <div class="ambient-glow"></div>
-    <div class="scanlines"></div>
-
-    <div class="main-wrapper">
-        <!-- Studio Header -->
-        <header class="studio-header">
-            <div class="studio-tag">Autonomous Indie Game Studio</div>
-            <h1 class="studio-title">JUGOGAMES</h1>
-            <p class="studio-subtitle">Next-Gen Cyberpunk Experiences & High-Speed Mobile Gaming</p>
-        </header>
-
-        <!-- Main Game Showcase Card -->
-        <main class="game-card">
-            <div class="card-top">
-                <div class="status-badge">
-                    <span class="status-dot"></span>
-                    Operational // Active Build
-                </div>
-                <div class="platform-tag">ANDROID EXCLUSIVE</div>
-            </div>
-
-            <h2 class="game-title">Global Run: 100 Gates</h2>
-            <p class="game-desc">
-                A high-octane, neon-drenched 2D cyberpunk endless runner featuring 100 unique gates, real-time global leaderboards, an adaptive synth soundtrack, and precision physics movement.
-            </p>
-
-            <div class="features-grid">
-                <div class="feature-item">
-                    <h4>100 Cyber Gates</h4>
-                    <p>Dynamic level mechanics & escalating high-speed challenges.</p>
-                </div>
-                <div class="feature-item">
-                    <h4>Global Leaderboard</h4>
-                    <p>Real-time synchronization & verified high-score rankings.</p>
-                </div>
-                <div class="feature-item">
-                    <h4>Pure Performance</h4>
-                    <p>Optimized for ultra-smooth 120 FPS high-refresh displays.</p>
-                </div>
-            </div>
-
-            <div class="cta-group">
-                <a href="https://jugogames.github.io/global-run-100-gates/" class="btn btn-primary">
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
-                    Privacy Policy & Legal Hub
-                </a>
-                <a href="https://jugogames.github.io/app-ads.txt" class="btn btn-secondary" target="_blank">
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
-                    AdMob app-ads.txt
-                </a>
-            </div>
-        </main>
+<main id="main">
+  <section class="hero" aria-label="JugoGames">
+    <canvas id="gates" aria-hidden="true"></canvas>
+    <div class="hero-in">
+      <img class="crest" src="assets/img/logo-emblem-480.webp" srcset="assets/img/logo-emblem-480.webp 480w, assets/img/logo-emblem-900.webp 900w" sizes="(max-width:640px) 52vw, 320px" alt="JugoGames" width="350" height="480" fetchpriority="high">
+      <div class="copy">
+      <h1 class="wordmark">JugoGames</h1>
+      <p class="tagline"><span data-l="de" lang="de">Handyspiele mit Tempo – gebaut von einem kleinen Indie-Studio. Aktuell: «Global Run 100 Gates».</span><span data-l="en" lang="en">Fast mobile games from a small indie studio. Now playing: “Global Run 100 Gates”.</span></p>
+      <div class="btn-row">
+        <a class="btn pri" href="#spiel"><span data-l="de" lang="de">Das Spiel entdecken</span><span data-l="en" lang="en">Discover the game</span></a>
+        <a class="btn" href="https://play.google.com/store/apps/details?id=com.jugogames.globalrun" rel="noopener" target="_blank"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M6 3.6v16.8a1 1 0 0 0 1.5.9l14-8.4a1 1 0 0 0 0-1.8l-14-8.4A1 1 0 0 0 6 3.6z"/></svg><span>Google Play</span></a>
+      </div>
+      </div>
     </div>
+    <div class="hud" aria-hidden="true"><span><span data-l="de" lang="de">Tor</span><span data-l="en" lang="en">Gate</span> <span id="hudN">001</span> / 100</span><i><b id="hudBar"></b></i></div>
+    <div class="cue" aria-hidden="true"></div>
+  </section>
 
-    <!-- Footer -->
-    <footer class="studio-footer">
-        <div>&copy; 2026 <strong>JugoGames</strong>. All Rights Reserved.</div>
-        <div class="footer-links">
-            <a href="https://jugogames.github.io/global-run-100-gates/">Legal & Privacy Hub</a>
-            <a href="https://jugogames.github.io/app-ads.txt">Ad Network Verification</a>
+  <section class="sec" id="spiel">
+    <div class="wrap">
+      <div class="center rv"><p class="eyebrow"><span data-l="de" lang="de">Aktuelles Spiel</span><span data-l="en" lang="en">Current game</span></p><h2 class="title">Global Run <span class="grad">100 Gates</span></h2></div>
+      <article class="showcase rv">
+        <div class="art"><img src="assets/img/cover-960.webp" alt="Global Run 100 Gates – Cover art / Titelbild" width="960" height="540" loading="lazy"></div>
+        <div class="info">
+          <div class="gicon"><img src="assets/img/game-icon-256.webp" alt="" width="68" height="68" loading="lazy"><div><h3>Global Run 100 Gates</h3><small>Android · JugoGames</small></div></div>
+          <p class="lead"><span data-l="de" lang="de">Renne durch 100 Tore und miss dich mit Spielern aus aller Welt: Du wählst deinen Kriegernamen und die Flagge deines Landes und kämpfst um Platz 1 der Weltrangliste. Ein Finger genügt – länger drücken, höher springen.</span><span data-l="en" lang="en">Run through 100 gates and take on players from all over the world: pick your warrior name and your country’s flag and fight for number one on the global leaderboard. One finger is all you need – press longer to jump higher.</span></p>
+          <ul class="chips"><li><span data-l="de" lang="de">100 Tore</span><span data-l="en" lang="en">100 gates</span></li><li><span data-l="de" lang="de">Weltrangliste</span><span data-l="en" lang="en">Global leaderboard</span></li><li><span data-l="de" lang="de">83 Länder</span><span data-l="en" lang="en">83 countries</span></li><li><span data-l="de" lang="de">9 Sprachen</span><span data-l="en" lang="en">9 languages</span></li></ul>
+          <div class="btn-row"><a class="btn pri" href="global-run-100-gates/"><span data-l="de" lang="de">Zur Spielseite</span><span data-l="en" lang="en">Game page</span></a><a class="btn" href="https://play.google.com/store/apps/details?id=com.jugogames.globalrun" rel="noopener" target="_blank"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M6 3.6v16.8a1 1 0 0 0 1.5.9l14-8.4a1 1 0 0 0 0-1.8l-14-8.4A1 1 0 0 0 6 3.6z"/></svg><span>Google Play</span></a></div>
         </div>
-    </footer>
+      </article>
+    </div>
+  </section>
 
-    <!-- Interactive Neural/Cyber-Dust Script -->
-    <script>
-        const canvas = document.getElementById('bg-canvas');
-        const ctx = canvas.getContext('2d');
+  <section class="sec alt" id="folgen">
+    <div class="wrap center">
+      <div class="rv"><p class="eyebrow"><span data-l="de" lang="de">Community</span><span data-l="en" lang="en">Community</span></p><h2 class="title"><span data-l="de" lang="de">Folge <span class="grad">JugoGames</span></span><span data-l="en" lang="en">Follow <span class="grad">JugoGames</span></span></h2><p class="lead"><span data-l="de" lang="de">Neuigkeiten, Clips und Einblicke hinter die Kulissen.</span><span data-l="en" lang="en">News, clips and behind-the-scenes looks.</span></p></div>
+      <div class="rv" style="display:flex;justify-content:center"><div class="social">
+  <a href="https://www.youtube.com/@JugoGamesDEV" rel="noopener" target="_blank" style="--c:#ff3b3b"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M23 7.2a3 3 0 0 0-2.1-2.1C19 4.6 12 4.6 12 4.6s-7 0-8.9.5A3 3 0 0 0 1 7.2C.5 9.1.5 12 .5 12s0 2.9.5 4.8a3 3 0 0 0 2.1 2.1c1.9.5 8.9.5 8.9.5s7 0 8.9-.5a3 3 0 0 0 2.1-2.1c.5-1.9.5-4.8.5-4.8s0-2.9-.5-4.8zM9.8 15.2V8.8L15.5 12z"/></svg>YouTube</a>
+  <a href="https://www.tiktok.com/@jugogamesdev" rel="noopener" target="_blank" style="--c:#25f4ee"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16.6 3c.3 2.4 1.7 3.9 4 4.1v3.1c-1.4.1-2.7-.3-4-1.1v6.1c0 3.9-3.1 6.2-6.2 5.7-2.8-.4-4.9-3-4.4-6 .5-3.1 3.4-5 6.2-4.4v3.2c-1.5-.5-3.1.4-3.2 2-.1 1.6 1.3 2.7 2.7 2.4 1-.2 1.7-1 1.7-2.2V3z"/></svg>TikTok</a>
+  <a href="https://www.snapchat.com/add/jugogamesdev" rel="noopener" target="_blank" style="--c:#fffc00"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2c3 0 5.3 2.1 5.3 5.2v2.4c.4.2 1 .3 1.5.3.4 0 .8.3.8.7 0 .5-.5.8-1.2 1.1-.5.2-.8.3-.7.7.7 1.7 2 2.5 3 2.8.3.1.4.5.2.7-.5.6-1.5.8-2.3.9-.2.4-.2 1-.7 1-.6 0-1.4-.3-2.4.2-1 .5-1.9 1.8-3.5 1.8s-2.5-1.3-3.5-1.8c-1-.5-1.8-.2-2.4-.2-.5 0-.5-.6-.7-1-.8-.1-1.8-.3-2.3-.9-.2-.2-.1-.6.2-.7 1-.3 2.3-1.1 3-2.8.1-.4-.2-.5-.7-.7-.7-.3-1.2-.6-1.2-1.1 0-.4.4-.7.8-.7.5 0 1.1-.1 1.5-.3V7.2C6.7 4.1 9 2 12 2z"/></svg>Snapchat</a>
+  <a href="https://www.twitch.tv/jugo8953" rel="noopener" target="_blank" style="--c:#b57bff"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 2 2.5 6v14H7v2.5h2.5L12 20h3.5L21 14.5V2zM19 13.5l-3 3h-4l-2.5 2.5v-2.5H6V4h13zM16 7.5h-2v5h2zm-5 0H9v5h2z"/></svg>Twitch</a>
+</div></div>
+    </div>
+  </section>
 
-        let width = canvas.width = window.innerWidth;
-        let height = canvas.height = window.innerHeight;
+  <section class="sec" id="rechtliches">
+    <div class="wrap">
+      <div class="center rv"><p class="eyebrow"><span data-l="de" lang="de">Rechtliches &amp; Hilfe</span><span data-l="en" lang="en">Legal &amp; help</span></p><h2 class="title"><span data-l="de" lang="de">Alles an <span class="grad">einem Ort</span></span><span data-l="en" lang="en">Everything in <span class="grad">one place</span></span></h2><p class="lead"><span data-l="de" lang="de">Für Spielerinnen, Spieler, Prüfstellen und Partner: die wichtigen Seiten direkt zum Anklicken.</span><span data-l="en" lang="en">For players, reviewers and partners: the important pages, one click away.</span></p></div>
+      <div class="grid g4">
+  <a class="card sign rv" href="global-run-100-gates/datenschutz.html" style="--d:.0s"><span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 4.5 6v5.5c0 4.6 3 8 7.5 9.5 4.5-1.5 7.5-4.9 7.5-9.5V6z"/><path d="M9 12l2.2 2.2L15.5 10"/></svg></span><h3><span data-l="de" lang="de">Datenschutzerklärung</span><span data-l="en" lang="en">Privacy policy</span></h3><p><span data-l="de" lang="de">Welche Daten das Spiel und diese Website verarbeiten – und warum.</span><span data-l="en" lang="en">Which data the game and this website process – and why.</span></p><span class="go"><span data-l="de" lang="de">Lesen</span><span data-l="en" lang="en">Read</span></span></a>
+  <a class="card sign rv" href="global-run-100-gates/konto-loeschen.html" style="--d:.07s"><span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16"/><path d="M9 7V4h6v3"/><path d="M6 7l1 13h10l1-13"/><path d="M10 11v6"/><path d="M14 11v6"/></svg></span><h3><span data-l="de" lang="de">Konto &amp; Daten löschen</span><span data-l="en" lang="en">Delete account &amp; data</span></h3><p><span data-l="de" lang="de">So löschst du dein Konto – direkt im Spiel oder ohne App.</span><span data-l="en" lang="en">How to delete your account – in the game or without the app.</span></p><span class="go"><span data-l="de" lang="de">Zur Anleitung</span><span data-l="en" lang="en">See how</span></span></a>
+  <a class="card sign rv" href="global-run-100-gates/datenschutz.html#anbieter" style="--d:.14s"><span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M3.5 7l8.5 6 8.5-6"/></svg></span><h3><span data-l="de" lang="de">Impressum &amp; Kontakt</span><span data-l="en" lang="en">Legal notice &amp; contact</span></h3><p><span data-l="de" lang="de">Anbieterangaben und Kontakt für Fragen, Datenschutz und Anfragen.</span><span data-l="en" lang="en">Provider details and contact for questions and privacy requests.</span></p><span class="go"><span data-l="de" lang="de">Öffnen</span><span data-l="en" lang="en">Open</span></span></a>
+  <a class="card sign rv" href="app-ads.txt" style="--d:.21s"><span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4"/><path d="M9 12h6"/><path d="M9 16h6"/></svg></span><h3>app-ads.txt</h3><p><span data-l="de" lang="de">Offizielle Liste der autorisierten Werbepartner (IAB-Standard).</span><span data-l="en" lang="en">Official list of authorized ad sellers (IAB standard).</span></p><span class="go"><span data-l="de" lang="de">Datei öffnen</span><span data-l="en" lang="en">Open file</span></span></a>
+</div>
+    </div>
+  </section>
+</main>
 
-        let mouse = { x: null, y: null, radius: 140 };
-
-        window.addEventListener('mousemove', (e) => {
-            mouse.x = e.clientX;
-            mouse.y = e.clientY;
-        });
-
-        window.addEventListener('mouseleave', () => {
-            mouse.x = null;
-            mouse.y = null;
-        });
-
-        window.addEventListener('resize', () => {
-            width = canvas.width = window.innerWidth;
-            height = canvas.height = window.innerHeight;
-            initParticles();
-        });
-
-        class Particle {
-            constructor() {
-                this.x = Math.random() * width;
-                this.y = Math.random() * height;
-                this.vx = (Math.random() - 0.5) * 0.7;
-                this.vy = (Math.random() - 0.5) * 0.7;
-                this.radius = Math.random() * 2 + 1;
-                this.baseAlpha = Math.random() * 0.4 + 0.3;
-                this.alpha = this.baseAlpha;
-                this.color = Math.random() > 0.45 ? '#00f0ff' : (Math.random() > 0.5 ? '#ff0055' : '#9d4edd');
-            }
-
-            update() {
-                this.x += this.vx;
-                this.y += this.vy;
-
-                // Screen Wrap
-                if (this.x < 0) this.x = width;
-                else if (this.x > width) this.x = 0;
-                if (this.y < 0) this.y = height;
-                else if (this.y > height) this.y = 0;
-
-                // Gentle Mouse Interaction
-                if (mouse.x !== null && mouse.y !== null) {
-                    let dx = mouse.x - this.x;
-                    let dy = mouse.y - this.y;
-                    let dist = Math.sqrt(dx * dx + dy * dy);
-                    if (dist < mouse.radius) {
-                        let force = (mouse.radius - dist) / mouse.radius;
-                        this.x -= (dx / dist) * force * 2.5;
-                        this.y -= (dy / dist) * force * 2.5;
-                    }
-                }
-            }
-
-            draw() {
-                ctx.beginPath();
-                ctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2);
-                ctx.fillStyle = this.color;
-                ctx.globalAlpha = this.alpha;
-                ctx.shadowBlur = 10;
-                ctx.shadowColor = this.color;
-                ctx.fill();
-                ctx.shadowBlur = 0;
-            }
-        }
-
-        let particlesArray = [];
-
-        function initParticles() {
-            particlesArray = [];
-            const numParticles = Math.min(Math.floor((width * height) / 12000), 95);
-            for (let i = 0; i < numParticles; i++) {
-                particlesArray.push(new Particle());
-            }
-        }
-
-        function connectParticles() {
-            const maxDistance = 140;
-            for (let a = 0; a < particlesArray.length; a++) {
-                for (let b = a + 1; b < particlesArray.length; b++) {
-                    let dx = particlesArray[a].x - particlesArray[b].x;
-                    let dy = particlesArray[a].y - particlesArray[b].y;
-                    let dist = Math.sqrt(dx * dx + dy * dy);
-
-                    if (dist < maxDistance) {
-                        let opacity = (1 - dist / maxDistance) * 0.22;
-                        ctx.beginPath();
-                        ctx.strokeStyle = '#00f0ff';
-                        ctx.globalAlpha = opacity;
-                        ctx.lineWidth = 1;
-                        ctx.moveTo(particlesArray[a].x, particlesArray[a].y);
-                        ctx.lineTo(particlesArray[b].x, particlesArray[b].y);
-                        ctx.stroke();
-                    }
-                }
-            }
-        }
-
-        initParticles();
-
-        function animate() {
-            ctx.clearRect(0, 0, width, height);
-
-            for (let i = 0; i < particlesArray.length; i++) {
-                particlesArray[i].update();
-                particlesArray[i].draw();
-            }
-
-            connectParticles();
-            ctx.globalAlpha = 1;
-
-            requestAnimationFrame(animate);
-        }
-
-        animate();
-    </script>
+<footer class="foot">
+  <div class="foot-in">
+    <div>
+      <a class="brand" href="./"><img src="favicon-48x48.png" alt="" width="34" height="34"><span>JugoGames</span></a>
+      <p><span data-l="de" lang="de">Indie-Studio für Handyspiele. Diese Website verwendet keine Cookies und kein Tracking.</span><span data-l="en" lang="en">Indie studio for mobile games. This website uses no cookies and no tracking.</span></p>
+    </div>
+    <nav aria-label="Rechtliches">
+      <a href="global-run-100-gates/datenschutz.html"><span data-l="de" lang="de">Datenschutz &amp; Impressum</span><span data-l="en" lang="en">Privacy &amp; legal notice</span></a>
+      <a href="global-run-100-gates/konto-loeschen.html"><span data-l="de" lang="de">Konto löschen</span><span data-l="en" lang="en">Delete account</span></a>
+      <a href="app-ads.txt">app-ads.txt</a>
+      <a href="https://play.google.com/store/apps/details?id=com.jugogames.globalrun" rel="noopener" target="_blank">Google Play</a>
+    </nav>
+  </div>
+  <div class="fine"><span data-l="de" lang="de">© 2026 JugoGames. Alle Rechte vorbehalten. Google Play ist eine Marke von Google LLC.</span><span data-l="en" lang="en">© 2026 JugoGames. All rights reserved. Google Play is a trademark of Google LLC.</span></div>
+</footer>
+<script src="assets/site.js" defer></script>
+<script src="assets/gates.js" defer></script>
 </body>
 </html>
