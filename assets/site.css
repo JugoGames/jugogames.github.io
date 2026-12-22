@@ -43,6 +43,19 @@ html[data-lang="de"] [data-l="en"],html[data-lang="en"] [data-l="de"]{display:no
 .lang button:hover{color:#fff}
 .lang button[aria-pressed="true"]{background:linear-gradient(90deg,var(--vio),var(--mag));color:#fff;box-shadow:0 0 14px rgba(255,63,174,.45)}
 .lang button:focus-visible{outline:3px solid var(--cyan);outline-offset:2px}
+/* Ton-Knopf (nur Startseite): aus = Kreuz, an = Schallwellen; weiches Umblenden */
+.snd{all:unset;box-sizing:border-box;display:none;cursor:pointer;flex:none;width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:rgba(10,6,30,.55);color:var(--muted);align-items:center;justify-content:center;transition:background .3s,color .3s,box-shadow .3s,border-color .3s}
+.js .snd{display:inline-flex}
+.snd:hover{color:#fff}
+.snd svg{display:block;overflow:visible}
+.snd path{fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.snd .sp{fill:currentColor;stroke-width:1.2}
+.snd .w1,.snd .w2{opacity:0;transition:opacity .4s ease}
+.snd .xx{opacity:1;transition:opacity .4s ease}
+.snd[aria-pressed="true"]{background:linear-gradient(90deg,var(--vio),var(--mag));border-color:transparent;color:#fff;box-shadow:0 0 14px rgba(255,63,174,.45)}
+.snd[aria-pressed="true"] .w1,.snd[aria-pressed="true"] .w2{opacity:1}
+.snd[aria-pressed="true"] .xx{opacity:0}
+.snd:focus-visible{outline:3px solid var(--cyan);outline-offset:2px}
 @media (max-width:760px){.nav-links{display:none}}
 
 /* ---------- Schaltflächen ---------- */
@@ -137,7 +150,8 @@ h2.title{font-size:clamp(25px,4.2vw,44px);letter-spacing:.07em;text-transform:up
   .hero-in.pre.in{opacity:1;transform:none}
 }
 @media (max-width:520px){.hero-in .btn{width:100%;max-width:340px}.hero-in .btn-row{flex-direction:column}.hud-w{font-size:10px}}
-@media (max-width:350px){.nav-in{padding-left:14px;padding-right:14px;gap:10px}.brand{font-size:13px;letter-spacing:.13em;gap:8px}.brand img{width:30px;height:30px}.lang button{padding:8px 9px}.btn{font-size:13px;letter-spacing:.07em;padding-left:14px;padding-right:14px}}
+@media (max-width:599px){.nav-in{gap:12px}}
+@media (max-width:350px){.nav-in{padding-left:14px;padding-right:14px;gap:10px}.snd{width:40px;height:40px}.brand{font-size:13px;letter-spacing:.13em;gap:8px}.brand img{width:30px;height:30px}.lang button{padding:8px 9px}.btn{font-size:13px;letter-spacing:.07em;padding-left:14px;padding-right:14px}}
 @media (max-height:620px) and (min-width:900px){.crest{width:min(16vw,140px)}.tagwrap{margin:.5em 0 1em}}
 
 /* ---------- Karten & Raster ---------- */

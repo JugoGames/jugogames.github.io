@@ -102,4 +102,76 @@
   } else {
     for (var j = 0; j < rv.length; j++) rv[j].classList.add('in');
   }
+
+  /* ---------- Musik (Ton-Knopf): startet nur auf Tippen, laedt erst dann, blendet weich ein und aus, merkt sich nichts ---------- */
+  (function () {
+    var btn = document.getElementById('snd');
+    if (!btn) return;
+    var VOL = 0.4;                 // Lautstaerke beim Abspielen (0.4 = 40 %)
+    var FADE_IN = 3.0, FADE_OUT = 1.4;
+    var el = null, ctx = null, gain = null, want = false, timer = 0, hiddenPause = false, viaCtx = false, vt = 0;
+
+    function ui() {
+      var l = root.getAttribute('lang') === 'en' ? 'en' : 'de';
+      var s = btn.getAttribute('data-l-' + l + '-' + (want ? 'on' : 'off'));
+      btn.setAttribute('aria-pressed', want ? 'true' : 'false');
+      if (s) { btn.setAttribute('aria-label', s); btn.setAttribute('title', s); }
+    }
+    function level(v, secs) {
+      if (viaCtx && gain) {
+        var t = ctx.currentTime, g = gain.gain;
+        try { g.cancelScheduledValues(t); g.setValueAtTime(g.value, t); g.setTargetAtTime(v, t, Math.max(secs, 0.05) / 3.2); }
+        catch (e) { g.value = v; }
+      } else if (el) {                // Ersatzweg ohne Web Audio: Lautstaerke des Elements in kleinen Schritten
+        clearInterval(vt);
+        var from = el.volume, n = Math.max(1, Math.round(secs * 25)), k = 0;
+        vt = setInterval(function () { k++; el.volume = Math.max(0, Math.min(1, from + (v - from) * (k / n))); if (k >= n) clearInterval(vt); }, 40);
+      }
+    }
+    function fail() { want = false; hiddenPause = false; clearTimeout(timer); ui(); }
+    function setup() {
+      el = new Audio();
+      el.preload = 'none'; el.loop = true; el.setAttribute('playsinline', '');
+      el.src = btn.getAttribute('data-src');
+      el.addEventListener('error', fail);
+      el.addEventListener('playing', function () { if (want) level(VOL, FADE_IN); });
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) {
+        try {
+          ctx = new AC(); var src = ctx.createMediaElementSource(el); gain = ctx.createGain(); gain.gain.value = 0;
+          src.connect(gain); gain.connect(ctx.destination); viaCtx = true;
+        } catch (e) { viaCtx = false; ctx = null; gain = null; }
+      }
+      if (!viaCtx) el.volume = 0;
+    }
+    function start() {
+      clearTimeout(timer);
+      if (!el) setup();
+      if (ctx && ctx.state !== 'running' && ctx.resume) { try { ctx.resume(); } catch (e) {} }
+      var pr; try { pr = el.play(); } catch (e) { fail(); return; }
+      if (pr && pr.catch) pr.catch(fail);
+      if (!el.paused && !el.ended) level(VOL, FADE_IN);   // lief schon (z. B. kurz zuvor ausgeblendet)
+    }
+    function stop(secs) {
+      if (!el) return;
+      level(0, secs);
+      clearTimeout(timer);
+      timer = setTimeout(function () { if (!want) { try { el.pause(); } catch (e) {} if (ctx && ctx.suspend) { try { ctx.suspend(); } catch (e) {} } } }, secs * 1000 + 250);
+    }
+    btn.addEventListener('click', function () {
+      want = !want; ui();
+      if (want) start(); else stop(FADE_OUT);
+    });
+    document.addEventListener('visibilitychange', function () {
+      if (document.hidden) { if (want && el && !el.paused) { hiddenPause = true; stopHidden(); } }
+      else if (hiddenPause) { hiddenPause = false; if (want) start(); }
+    });
+    function stopHidden() {            // Reiter im Hintergrund: leise ausblenden und anhalten (Knopf bleibt "an")
+      level(0, 0.5); clearTimeout(timer);
+      timer = setTimeout(function () { if (document.hidden) { try { el.pause(); } catch (e) {} if (ctx && ctx.suspend) { try { ctx.suspend(); } catch (e) {} } } }, 750);
+    }
+    if (window.MutationObserver) new MutationObserver(ui).observe(root, { attributes: true, attributeFilter: ['lang'] });
+    ui();
+    window.__snd = { on: function () { return want; }, paused: function () { return el ? el.paused : null; }, time: function () { return el ? el.currentTime : 0; }, gain: function () { return viaCtx && gain ? gain.gain.value : (el ? el.volume : null); }, ctx: function () { return viaCtx; } };
+  })();
 })();
