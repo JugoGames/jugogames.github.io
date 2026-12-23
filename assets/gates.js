@@ -46,7 +46,7 @@
   function lineStrip(g, pts) { g.beginPath(); g.moveTo(pts[0][0], pts[0][1]); for (var i = 1; i < pts.length; i++) g.lineTo(pts[i][0], pts[i][1]); }
 
   function city(G, hMax, fill, edge, seed, lw, style) {
-    var g = G.g, r = rng(seed), x = -8 * D, base = hz + 1, tops = [], i, t, c, rr;
+    var g = G.g, T = G.T, r = rng(seed), x = -8 * D, base = hz + 1, tops = [], i, t, c, rr, rh = rng(seed + 991), hi = hMax > .2;
     while (x < W + 8 * D) {
       var bw = (16 + r() * 52) * D * (.55 + W / 1500), bh = (.22 + r() * .78) * hMax * hz;
       if (r() < .16) bh *= 1.55;
@@ -65,11 +65,17 @@
       g.lineTo(t[0] + t[2], t[1]);
     }
     g.lineTo(W + 10, base); g.closePath();
-    neon(g, css(fill), edge, lw);
-    g.fillStyle = css(edge, .55);
-    for (i = 0; i < tops.length; i++) {
-      t = tops[i]; var cols = Math.max(1, Math.floor(t[2] / (7 * D))), rows = Math.floor((base - t[1]) / (11 * D));
-      for (c = 0; c < cols; c++) for (rr = 1; rr < rows; rr++) if (r() < .075) g.fillRect(t[0] + (c + .5) * t[2] / cols - D, t[1] + rr * 11 * D, 2 * D, 3 * D);
+    neon(g, vgrad(g, base - hz * hMax * 1.25, base, [[0, css(fill)], [.55, css(mix(fill, T.glow, .07))], [1, css(mix(fill, T.glow, .3))]]), edge, lw);
+    var wc = [css(T.pc, .92), css(mix(T.pc, [255, 255, 255], .5), .85), css(edge, .8)], ww = 2.3 * D, wh = 3.3 * D;
+    for (i = 0; i < tops.length; i++) {                                    // Fenster: einzelne Stockwerke und Fenster leuchten
+      t = tops[i]; winGrid(g, t[0] + 2.5 * D, t[1] + 5 * D, t[0] + t[2] - 2.5 * D, base - 3 * D, 6.4 * D, 9.4 * D, ww, wh, .14 + rh() * .44, wc, rh, .3);
+    }
+    for (i = 0; i < tops.length; i++) {                                    // Antennen und Warnlichter auf hohen Häusern
+      t = tops[i];
+      if (hi && t[3] > .72 && style !== 'spire' && t[2] > 20 * D) {
+        var ax = t[0] + t[2] * (.3 + rh() * .4), ah = (9 + rh() * 16) * D;
+        g.strokeStyle = css(edge, .75); g.lineWidth = Math.max(1, D); g.beginPath(); g.moveTo(ax, t[1]); g.lineTo(ax, t[1] - ah); g.stroke(); beacon(G, ax, t[1] - ah, .8);
+      }
     }
   }
   function ridge(G, amp, waves, fill, edge, lw, seed, off) {          // sanfte Hügel / Dünen
@@ -88,6 +94,7 @@
     sg.fillStyle = gr; sg.beginPath(); sg.arc(r, r, r, 0, 6.2832); sg.fill();
     if (stripes) { sg.globalCompositeOperation = 'destination-out'; for (var i = 0; i < 7; i++) sg.fillRect(0, r * (.98 + i * .145), r * 2, r * (.015 + i * .014)); }
     g.drawImage(s, cx - r, cy - r);
+    if (!stripes && cy - r * .2 < hz) wisps(G, cx, cy, r);
   }
   function moon(G, cx, cy, r, c, crater) {
     var g = G.g, h = g.createRadialGradient(cx, cy, r * .8, cx, cy, r * 3.2);
@@ -97,6 +104,8 @@
     g.fillStyle = gr; g.fillRect(cx - r, cy - r, r * 2, r * 2);
     if (crater) { var rr = rng(5); g.fillStyle = 'rgba(40,40,80,.16)'; for (var i = 0; i < 9; i++) { g.beginPath(); g.arc(cx + (rr() - .5) * r * 1.4, cy + (rr() - .5) * r * 1.4, r * (.05 + rr() * .13), 0, 6.2832); g.fill(); } }
     g.restore();
+    g.strokeStyle = css(c, .13); g.lineWidth = Math.max(1, D * 1.2); g.beginPath(); g.arc(cx, cy, r * 2.5, 0, 6.2832); g.stroke(); g.strokeStyle = css(c, .06); g.beginPath(); g.arc(cx, cy, r * 2.62, 0, 6.2832); g.stroke();
+    if (cy + r > hz * .5) wisps(G, cx, cy - r * .3, r * .8);
   }
   function aurora(G, c1, c2, seed) {
     var g = G.g, r = rng(seed), k, x;
@@ -125,6 +134,9 @@
       for (var x = cx + half * 2; x > cx - half * 2; x -= half * .06) g.lineTo(x, yy + (r() - .35) * h * .14 - Math.abs(x - cx) * .12);
       g.closePath(); g.fillStyle = vgrad(g, ay, yy + h * .1, [[0, css(snowC, .95)], [1, css(snowC, .25)]]); g.fill(); g.restore();
     }
+    g.save(); lineStrip(g, pts); g.clip(); g.strokeStyle = css(edge, .11); g.lineWidth = Math.max(1, D); g.beginPath();
+    for (i = 0; i < 11; i++) { var sx = cx + (r() - .5) * half * 1.7, sy = ay + h * (.22 + r() * .62); g.moveTo(sx, sy); g.lineTo(sx + (r() - .5) * half * .55, sy + h * .2 * (.4 + r())); }
+    g.stroke(); g.restore();
     lineStrip(g, pts); neon(g, null, edge, lw);
   }
   function fuji(G, cx, h, half, fill, edge, snowC) {
@@ -231,6 +243,120 @@
     g.strokeStyle = css(edge, .35); g.lineWidth = Math.max(1, D * 1.2); for (i = 0; i < 4; i++) { var vx0 = x + (r() - .5) * w * 4; g.beginPath(); g.moveTo(vx0, hz * .25); g.bezierCurveTo(vx0 + w * .4, hz * .5, vx0 - w * .3, hz * .7, vx0 + (r() - .5) * w * .5, hz * (.75 + r() * .2)); g.stroke(); }
   }
 
+  /* ---------- Neue Zeichenhilfen: Wolken, Fenster, Dunst, Spiegelung, Vögel, Laternen ---------- */
+  function lens(g, x0, x1, yy, hb, env, ph, up, dn) {              // lang gezogene Wolkenlinse als Pfad (oben unruhig, unten ruhig)
+    var N = 26, j, t, x, tp = [], bt = [];
+    for (j = 0; j <= N; j++) {
+      t = j / N; x = x0 + (x1 - x0) * t; var e = Math.pow(Math.sin(t * 3.1416), env);
+      tp.push([x, yy - hb * up * e * (1 + .32 * Math.sin(t * 17 + ph) + .18 * Math.sin(t * 43 + ph * 2))]);
+      bt.push([x, yy + hb * dn * e * (1 + .15 * Math.sin(t * 23 + ph * 3))]);
+    }
+    g.beginPath(); g.moveTo(tp[0][0], tp[0][1]);
+    for (j = 1; j <= N; j++) g.lineTo(tp[j][0], tp[j][1]);
+    for (j = N; j >= 0; j--) g.lineTo(bt[j][0], bt[j][1]);
+    g.closePath();
+    return bt;
+  }
+  function clouds(G, seed, n) {                                    // Streifenwolken, vom Horizont angeleuchtet
+    var g = G.g, T = G.T, r = rng(seed * 13 + 5), i, j, yy, wb, x0, hb, lit, gr, bt, kk;
+    n = n || 6;
+    for (i = 0; i < n; i++) {
+      kk = (i + .35 + r() * .5) / n; yy = hz * (.1 + Math.pow(kk, 1.05) * .78);
+      wb = W * (.22 + r() * .46); x0 = (r() * 1.1 - .1) * W; hb = hz * (.011 + r() * .015) * (.7 + yy / hz * 1.1); lit = Math.pow(yy / hz, 1.25);
+      for (j = 0; j < 2; j++) {
+        bt = lens(g, x0 + j * wb * .22, x0 + wb * (.8 + j * .3), yy + j * hb * .5, hb * (1 - j * .35), .8, i * 3 + j, 1, .5);
+        gr = g.createLinearGradient(0, yy - hb, 0, yy + hb * .7);
+        gr.addColorStop(0, css(mix(T.sky[1], T.sky[2], .5), .08 + .3 * lit)); gr.addColorStop(.6, css(mix(T.sky[2], T.sky[3], lit), .28 + .32 * lit)); gr.addColorStop(1, css(mix(T.glow, T.e1, .3), .35 + .5 * lit));
+        g.fillStyle = gr; g.fill();
+        if (!j) { g.strokeStyle = css(mix(T.glow, T.e1, .3), .16 + .34 * lit); g.lineWidth = Math.max(1, D); g.beginPath(); g.moveTo(bt[0][0], bt[0][1]); for (var m = 1; m < bt.length; m++) g.lineTo(bt[m][0], bt[m][1]); g.stroke(); }
+      }
+    }
+  }
+  function wisps(G, cx, cy, rad) {                                 // zwei dünne Wolkenstreifen vor Sonne oder Mond
+    var g = G.g, T = G.T, k, gr;
+    for (k = 0; k < 2; k++) {
+      lens(g, cx - rad * (2.1 - k * .4), cx + rad * (1.8 + k * .5), cy + rad * (.2 + k * .46), rad * .1, .7, k * 2 + 1, 1, .5);
+      gr = g.createLinearGradient(0, cy, 0, cy + rad); gr.addColorStop(0, css(mix(T.sky[2], T.sky[3], .5), .62)); gr.addColorStop(1, css(mix(T.sky[3], T.glow, .4), .78));
+      g.fillStyle = gr; g.fill();
+    }
+  }
+  function winGrid(g, x0, y0, x1, y1, sx, sy, ww, wh, p, cols, r, skip) {   // Fensterraster (Pixel), nur einzelne Stockwerke und Fenster leuchten
+    var c, rr, nx = Math.max(1, Math.floor((x1 - x0) / sx)), ny = Math.floor((y1 - y0) / sy), gx = x0 + ((x1 - x0) - nx * sx) / 2 + (sx - ww) / 2, k = (r() * cols.length) | 0, f;
+    g.fillStyle = cols[k];
+    for (rr = 0; rr < ny; rr++) {
+      if (r() < (skip === undefined ? .22 : skip)) continue;
+      for (c = 0; c < nx; c++) if (r() < p) { if (r() < .12) { f = cols[(r() * cols.length) | 0]; g.fillStyle = f; } g.fillRect(gx + c * sx, y0 + rr * sy, ww, wh); g.fillStyle = cols[k]; }
+    }
+  }
+  function beacon(G, x, y, a) {                                    // rotes Flugwarnlicht mit Schein
+    var g = G.g, rd = g.createRadialGradient(x, y, 0, x, y, 7 * D);
+    rd.addColorStop(0, 'rgba(255,80,80,' + (.7 * a).toFixed(2) + ')'); rd.addColorStop(1, 'rgba(255,80,80,0)');
+    g.fillStyle = rd; g.fillRect(x - 7 * D, y - 7 * D, 14 * D, 14 * D); g.fillStyle = 'rgba(255,170,150,' + (.95 * a).toFixed(2) + ')'; g.fillRect(x - D, y - D, 2 * D, 2 * D);
+  }
+  function birds(G, cx, cy, n, size, seed, col) {                  // Vogelschwarm (V-Formen)
+    var g = G.g, r = rng(seed), i, x, y, s, a;
+    g.strokeStyle = css(col, .8); g.lineWidth = Math.max(1, D * 1.25); g.lineCap = 'round'; g.lineJoin = 'round';
+    for (i = 0; i < n; i++) {
+      a = i / Math.max(1, n - 1); x = cx + (a - .5) * size * 9 + (r() - .5) * size * 1.5; y = cy + Math.abs(a - .5) * size * 3.2 + (r() - .5) * size; s = size * (.55 + r() * .6);
+      g.beginPath(); g.moveTo(x - s, y - s * .3); g.quadraticCurveTo(x - s * .42, y - s * .52, x, y); g.quadraticCurveTo(x + s * .42, y - s * .52, x + s, y - s * .3); g.stroke();
+    }
+  }
+  function lamp(G, x, by, h, a) {                                  // Laternenpfahl mit warmem Schein
+    var g = G.g, T = G.T, ly = by - h, rd = g.createRadialGradient(x, ly, 0, x, ly, h * 1.5);
+    g.strokeStyle = css(T.f2); g.lineWidth = Math.max(1.3, D * 1.5); g.beginPath(); g.moveTo(x, by); g.lineTo(x, ly); g.stroke();
+    g.save(); g.globalCompositeOperation = 'lighter'; rd.addColorStop(0, css(T.pc, .6 * a)); rd.addColorStop(.35, css(T.pc, .16 * a)); rd.addColorStop(1, css(T.pc, 0)); g.fillStyle = rd; g.fillRect(x - h * 1.5, ly - h * 1.5, h * 3, h * 3); g.restore();
+    g.fillStyle = css(mix(T.pc, [255, 255, 255], .6), .95 * a); g.fillRect(x - 1.5 * D, ly - 1.5 * D, 3 * D, 3 * D);
+  }
+  function quay(G, x0, x1, seed) {                                 // Uferkante mit Laternen (Wasserwelten)
+    var g = G.g, T = G.T, r = rng(seed), by = hz + 1, hh = 5 * D, x, step = 44 * D;
+    g.beginPath(); g.rect(x0, by - hh * .5, x1 - x0, hh * .5 + 2 * D); neon(g, css(T.f2), T.e2, .5, .7);
+    for (x = x0 + step * .4; x < x1; x += step * (.8 + r() * .5)) lamp(G, x, by - hh * .4, hh * 3.4, .9);
+  }
+  function bushes(G, x0, x1, hh, seed) {                           // Baum- und Buschreihe zum Erden eines Wahrzeichens
+    var g = G.g, T = G.T, r = rng(seed), by = hz + 1, x = x0, rr, i, cl = [];
+    while (x < x1) { rr = hh * (.45 + r() * .7); cl.push([x, rr]); x += rr * (.8 + r() * .5); }
+    g.beginPath();
+    for (i = 0; i < cl.length; i++) { g.moveTo(cl[i][0] + cl[i][1], by - cl[i][1] * .62); g.arc(cl[i][0], by - cl[i][1] * .62, cl[i][1], 0, 6.2832); }
+    g.rect(x0 - hh, by - hh * .5, x1 - x0 + hh * 2, hh * .5 + 1);
+    g.fillStyle = css(T.f2); g.fill();
+    g.strokeStyle = css(T.e1, .34); g.lineWidth = Math.max(1, D); g.beginPath();
+    for (i = 0; i < cl.length; i++) { g.moveTo(cl[i][0] - cl[i][1] * .92, by - cl[i][1] * .62); g.arc(cl[i][0], by - cl[i][1] * .62, cl[i][1], 3.4, 6.0); }
+    g.stroke();
+  }
+  function reflect(G, water, part) {                               // Spiegelung von Himmel, Stadt und Wahrzeichen auf dem Boden (in zwei Hälften, damit kein Bild lange hängt)
+    var g = G.g, T = G.T, R = Math.min(hz - 2, Math.round((H - hz) * (water ? .66 : .36))), fc, fx, gr, y, ph = G.seed * .37, sh = 2 * D, a0 = water ? .62 : .2, t, dx, N, y0, y1;
+    if (R < 8) return;
+    if (!part) {
+      fc = document.createElement('canvas'); fc.width = W; fc.height = R; fx = fc.getContext('2d'); G.fc = fc;
+      fx.translate(0, R); fx.scale(1, -1); fx.drawImage(G.c, 0, hz - R, W, R, 0, 0, W, R); fx.setTransform(1, 0, 0, 1, 0, 0);
+      fx.globalCompositeOperation = 'destination-in'; gr = fx.createLinearGradient(0, 0, 0, R); gr.addColorStop(0, 'rgba(0,0,0,1)'); gr.addColorStop(.5, 'rgba(0,0,0,.42)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); fx.fillStyle = gr; fx.fillRect(0, 0, W, R);
+    }
+    fc = G.fc; if (!fc) return;
+    if (water) {
+      N = Math.ceil(R / sh); y0 = part ? N >> 1 : 0; y1 = part ? N : N >> 1;
+      for (y = y0; y < y1; y++) { t = y / N; dx = Math.round(Math.sin(y * .9 + ph) * (.4 + 3.6 * t) * D + Math.sin(y * .23 + ph * 2) * 2 * D * t); g.globalAlpha = a0 * (1 - t * .25); g.drawImage(fc, 0, y * sh, W, sh, dx, hz + 1 + y * sh, W, sh); }
+      g.globalAlpha = 1;
+    } else if (!part) { g.globalAlpha = a0; g.drawImage(fc, 0, hz + 1); g.globalAlpha = 1; }
+    if (part) { fc.width = fc.height = 1; G.fc = null; }
+  }
+  function atmos(G) {                                              // Dunstband am Horizont, Randabdunklung
+    var g = G.g, T = G.T, y0 = hz - hz * .16, y1 = hz + (H - hz) * .07, gr = g.createLinearGradient(0, y0, 0, y1);
+    gr.addColorStop(0, css(T.sky[3], 0)); gr.addColorStop(.72, css(mix(T.glow, T.sky[3], .45), .2)); gr.addColorStop(1, css(T.glow, 0));
+    g.fillStyle = gr; g.fillRect(0, y0, W, y1 - y0);
+    gr = g.createRadialGradient(W / 2, H * .55, Math.min(W, H) * .35, W / 2, H * .55, Math.max(W, H) * .78); gr.addColorStop(0, 'rgba(2,0,10,0)'); gr.addColorStop(1, 'rgba(2,0,10,.34)');
+    g.fillStyle = gr; g.fillRect(0, 0, W, H);
+  }
+  function hazeRidge(G, amp, waves, seed) {                         // ferne, vom Dunst aufgehellte Bergkette
+    var g = G.g, T = G.T, r = rng(seed), p1 = r() * 6.28, p2 = r() * 6.28, k1 = 6.2832 * waves / W, k2 = k1 * 2.9, base = hz + 1, x, st = 6 * D, col = mix(T.f1, T.glow, .4);
+    g.beginPath(); g.moveTo(-10, base);
+    for (x = -10; x <= W + 10 + st; x += st) g.lineTo(x, base - amp * (.55 + .3 * Math.sin(x * k1 + p1) + .15 * Math.sin(x * k2 + p2)));
+    g.lineTo(W + 10, base); g.closePath();
+    g.fillStyle = vgrad(g, base - amp * 1.1, base, [[0, css(col, .5)], [1, css(mix(col, T.glow, .5), .16)]]); g.fill();
+    g.strokeStyle = css(mix(T.glow, T.e2, .35), .2); g.lineWidth = Math.max(1, D); g.beginPath();
+    for (x = -10; x <= W + 10 + st; x += st) { var yy = base - amp * (.55 + .3 * Math.sin(x * k1 + p1) + .15 * Math.sin(x * k2 + p2)); if (x < 0) g.moveTo(x, yy); else g.lineTo(x, yy); }
+    g.stroke();
+  }
+
   /* ---------- Die Welten ---------- */
   function pines(G, hFrac, fill, edge, seed) {
     var g = G.g, r = rng(seed), x = -10 * D, base = hz + 1;
@@ -256,7 +382,7 @@
       far: function (G) { city(G, .34, G.T.f1, G.T.e1, 11, 1); }, near: function (G) { city(G, .21, G.T.f2, G.T.e2, 23, 1.15); } },
     { de: 'Kairo', en: 'Cairo', sky: ['#07031a', '#220a4a', '#6a1b6e', '#e8503c', '#ffb347'], glow: '#ffd27a', f1: '#2a0f3e', f2: '#14061f', e1: '#ffc94a', e2: '#ff7a3d', fl: ['#3a1236', '#1b0a2b', '#07030f'], vg: '#ff9a3d', hg: '#ffc94a', pc: '#ffcf6a', pt: 'ember', sf: .8, x: ['#ffe07a', '#ff6a2d'],
       far: function (G) { var T = G.T; sun(G, W * .7, hz * .98, hz * .3, T.x[0], T.x[1], true); ridge(G, hz * .1, 4, T.f1, T.e2, .8, G.seed + 1, 0); pyramid(G, W * .7, W * .2, T.f1, T.e1); pyramid(G, W * .87, W * .13, T.f1, T.e1); pyramid(G, W * .53, W * .1, T.f1, T.e1); },
-      near: function (G) { ridge(G, hz * .08, 3, G.T.f2, G.T.e1, 1, G.seed + 2, 2); } },
+      near: function (G) { ridge(G, hz * .08, 3, G.T.f2, G.T.e1, 1, G.seed + 2, 2); lmDraw(G, W * .27, 0, LM.sphinx, { fit: .2, wf: .2, base: hz + 1 + 5 * D, halo: 0, fill: G.T.f2, edge: G.T.e1, lw: .9 }); } },
     { de: 'Tokio', en: 'Tokyo', sky: ['#050218', '#1a0b4a', '#5a1a86', '#ff4f9a', '#ffb8a8'], glow: '#ffb0c8', f1: '#1c0a3a', f2: '#0e0524', e1: '#ff7ac8', e2: '#2cf0ff', fl: ['#2a0a46', '#12053a', '#05020e'], vg: '#ff3fae', hg: '#2cf0ff', pc: '#ff9ad0', pt: 'petal', sf: .9, x: ['#ffd0a0', '#ff2f7a', '#ffe6ff'],
       far: function (G) { var T = G.T; sun(G, W * .5, hz * .92, hz * .36, T.x[0], T.x[1], true); fuji(G, W * .5, hz * .52, W * .3, T.f1, T.e1, T.x[2]); city(G, .12, T.f1, T.e1, G.seed + 3, .7); },
       near: function (G) { var T = G.T; pagoda(G, W * .17, hz * .66, T.f2, T.e2); pagoda(G, W * .85, hz * .46, T.f2, T.e2); city(G, .07, T.f2, T.e2, G.seed + 4, .9); } },
@@ -269,18 +395,29 @@
     { de: 'Dubai', en: 'Dubai', sky: ['#040618', '#0a1c58', '#1a5aa8', '#4cc8e8', '#ffe0a8'], glow: '#ffe0a8', f1: '#0c2250', f2: '#050f2a', e1: '#4cc8e8', e2: '#ffe0a8', fl: ['#0a2a5a', '#061a40', '#030a1c'], vg: '#4cc8e8', hg: '#ffe0a8', pc: '#ffe9b8', pt: 'ember', sf: .6, x: ['#fff0c8', '#ff9a5a'],
       far: function (G) { var T = G.T; sun(G, W * .26, hz * .98, hz * .2, T.x[0], T.x[1], false); city(G, .3, T.f1, T.e1, G.seed + 1, .8, 'spire'); needle(G, W * .46, hz * .6, W * .016, T.f2, T.e2, .9); needle(G, W * .78, hz * .68, W * .018, T.f2, T.e2, .9); needle(G, W * .9, hz * .46, W * .014, T.f2, T.e2, .9); needle(G, W * .62, hz * .96, W * .024, T.f2, T.e2, 1.1); },
       near: function (G) { city(G, .14, G.T.f2, G.T.e1, G.seed + 2, 1.1, 'tier'); } },
-    { de: 'Amazonas', en: 'Amazon', sky: ['#010a08', '#053524', '#0e7a48', '#6af08a', '#e8ff9a'], glow: '#d8ff9a', f1: '#04281c', f2: '#02120c', e1: '#4aff9a', e2: '#b6ff7a', fl: ['#06301f', '#031a12', '#010805'], vg: '#4aff9a', hg: '#b6ff7a', pc: '#d8ff7a', pt: 'firefly', sf: .4,
-      far: function (G) { var T = G.T; ridge(G, hz * .24, 3.5, T.f1, T.e1, .7, G.seed + 1, 0); ridge(G, hz * .14, 5, mix(T.f1, T.f2, .5), T.e1, .8, G.seed + 2, 1); tree(G, W * .32, W * .012, T.f2, T.e1, G.seed + 3); tree(G, W * .7, W * .014, T.f2, T.e1, G.seed + 4); },
-      near: function (G) { var T = G.T; tree(G, W * .07, W * .035, T.f2, T.e2, G.seed + 5); tree(G, W * .93, W * .04, T.f2, T.e2, G.seed + 6); tree(G, W * .5, W * .02, T.f2, T.e1, G.seed + 7); } },
-    { de: 'Arktis', en: 'Arctic', sky: ['#01030e', '#04204a', '#0c5a7a', '#2a9aa0', '#9ae8e0'], glow: '#9ae8e0', f1: '#0a2a4a', f2: '#05162c', e1: '#bff6ff', e2: '#ffffff', fl: ['#0b3a5a', '#06203a', '#030a18'], vg: '#9af0ff', hg: '#ffffff', pc: '#ffffff', pt: 'snow', sf: 1, x: ['#e6fbff', '#3dffb0', '#ff5ad8'],
-      far: function (G) { var T = G.T; aurora(G, T.x[1], T.x[2], G.seed + 1); moon(G, W * .78, hz * .3, hz * .1, T.x[0], true); spikes(G, .42, T.f1, T.e1, G.seed + 2, .8, 1.1); },
-      near: function (G) { spikes(G, .22, G.T.f2, G.T.e2, G.seed + 3, .9, 1.3); } },
+    { de: 'Amazonas', en: 'Amazon', water: 1, sky: ['#010a08', '#053524', '#0e7a48', '#6af08a', '#e8ff9a'], glow: '#d8ff9a', f1: '#04281c', f2: '#02120c', e1: '#4aff9a', e2: '#b6ff7a', fl: ['#06301f', '#031a12', '#010805'], vg: '#4aff9a', hg: '#b6ff7a', pc: '#d8ff7a', pt: 'firefly', sf: .4,
+      far: function (G) { amazon(G, 0); },
+      farB: function (G) { amazon(G, 2); },
+      near: function (G) { amazon(G, 1); } },
+    { de: 'Arktis', en: 'Arctic', water: 1, sky: ['#01030e', '#04204a', '#0c5a7a', '#2a9aa0', '#9ae8e0'], glow: '#9ae8e0', f1: '#0a2a4a', f2: '#05162c', e1: '#bff6ff', e2: '#ffffff', fl: ['#0b3a5a', '#06203a', '#030a18'], vg: '#9af0ff', hg: '#ffffff', pc: '#ffffff', pt: 'snow', sf: 1, x: ['#e6fbff', '#3dffb0', '#ff5ad8'],
+      far: function (G) { var T = G.T; aurora(G, T.x[1], T.x[2], G.seed + 1); moon(G, W * .78, hz * .3, hz * .1, T.x[0], true); },
+      farB: function (G) { var T = G.T, sn = [235, 250, 255]; shelf(G, .13, T.f1, T.e1, G.seed + 2); iceberg(G, W * .3, W * .34, hz * .5, G.seed + 3, T.f1, T.e1, sn); iceberg(G, W * .74, W * .26, hz * .38, G.seed + 4, T.f1, T.e1, sn); iceberg(G, W * .56, W * .17, hz * .26, G.seed + 5, T.f1, T.e1, sn); },
+      near: function (G) { },
+      front: function (G) {                                          // vorne im Wasser: Eisschollen und Eisbär (nach dem Horizontglühen gezeichnet, damit nichts verwaschen wird)
+        var g = G.g, T = G.T, y = hz + 30 * D, fl = [[.15, y, .26], [.86, hz + 22 * D, .17], [.52, hz + 11 * D, .08]], i, f, hh;
+        for (i = 0; i < fl.length; i++) {
+          f = fl[i]; hh = W * f[2] * .09;
+          g.fillStyle = 'rgba(2,10,24,.26)'; g.beginPath(); g.ellipse(W * f[0], f[1] + hh * .9, W * f[2] * .5, hh * .7, 0, 0, 6.2832); g.fill();
+          floe(G, W * f[0], f[1], W * f[2], T.f2, T.e2);
+        }
+        lmDrawAt(G, W * .15, y - 1.2 * D, hz * .22, bearB, { fill: mix(T.f2, [150, 195, 220], .5), edge: [255, 255, 255], lw: .9 });
+      } },
     { de: 'Feuerwelt', en: 'Fire world', sky: ['#0a0100', '#3a0508', '#a0170a', '#ff5a14', '#ffd070'], glow: '#ffb040', f1: '#2a0604', f2: '#150302', e1: '#ff7a1a', e2: '#ffb040', fl: ['#3a0a05', '#1c0503', '#0a0201'], vg: '#ff5a14', hg: '#ffb040', pc: '#ff9a3a', pt: 'ash', sf: .5, x: ['#ffd070', '#ff3a14', '#ff5a14'],
       far: function (G) { var T = G.T; sun(G, W * .24, hz * .9, hz * .3, T.x[0], T.x[1], false); spikes(G, .2, T.f1, T.e1, G.seed + 1, .8, 1.3); volcano(G, W * .64, hz * .62, W * .3, T.f1, T.e1, T.x[2]); },
       near: function (G) { spikes(G, .12, G.T.f2, G.T.e2, G.seed + 2, 1, 1.6); } },
-    { de: 'New York', en: 'New York', sky: ['#03041a', '#10185a', '#2e3a96', '#c0508a', '#ffb080'], glow: '#ffb080', f1: '#14104a', f2: '#08061e', e1: '#6a8aff', e2: '#ffb25a', fl: ['#1c1052', '#0e0838', '#04020f'], vg: '#ff9a5a', hg: '#6ac8ff', pc: '#ffc08a', pt: 'ember', sf: .8,
-      far: function (G) { city(G, .38, G.T.f1, G.T.e1, G.seed + 1, .8, 'tier'); },
-      near: function (G) { city(G, .22, G.T.f2, G.T.e2, G.seed + 2, 1.1, 'tier'); } },
+    { de: 'New York', en: 'New York', water: 1, sky: ['#03041a', '#10185a', '#2e3a96', '#c0508a', '#ffb080'], glow: '#ffb080', f1: '#14104a', f2: '#08061e', e1: '#6a8aff', e2: '#ffb25a', fl: ['#1c1052', '#0e0838', '#04020f'], vg: '#ff9a5a', hg: '#6ac8ff', pc: '#ffc08a', pt: 'ember', sf: .8,
+      far: function (G) { city(G, .3, G.T.f1, G.T.e1, G.seed + 1, .8, 'tier'); lmDraw(G, W * .36, 0, LM.empire, { fit: .74, wf: .1, edge: G.T.e2, fill: G.T.f1, ld: 1 }); },
+      near: function (G) { var T = G.T; city(G, .1, T.f2, T.e2, G.seed + 2, 1.1, 'tier'); lmDraw(G, W * .74, 0, LM.liberty, { fit: .5, wf: .09, base: hz + 8 * D, halo: 0, fill: T.f2, edge: T.e2, lw: .9, ld: -1 }); sailboats(G, T.f2, T.e2, G.seed + 9); } },
     { de: 'Die Oase', en: 'The oasis', water: 1, sky: ['#071436', '#0f4a80', '#34c0c4', '#ffe9a0', '#fff6d2'], glow: '#fff0b0', f1: '#0b3a3e', f2: '#04181c', e1: '#ffe9a0', e2: '#3effd8', fl: ['#52e0d4', '#1a8aa8', '#0a3a6a'], vg: '#3effd8', hg: '#fff0b0', pc: '#ffe9a0', pt: 'sparkle', sf: 0, x: ['#fff2c0', '#ffb050'],
       far: function (G) { var T = G.T; sun(G, W * .5, hz * .94, hz * .36, T.x[0], T.x[1], false); ridge(G, hz * .08, 3, T.f1, T.e2, .8, G.seed + 1, 0); },
       near: function (G) { var T = G.T; ridge(G, hz * .05, 2.5, T.f2, T.e2, .9, G.seed + 2, 1); palm(G, W * .1, hz * .98, W * .045, T.f2, T.e2, 3); palm(G, W * .2, hz * .66, -W * .03, T.f2, T.e2, 5); palm(G, W * .88, hz * .94, -W * .05, T.f2, T.e2, 7); palm(G, W * .79, hz * .6, W * .025, T.f2, T.e2, 9); } }
@@ -299,7 +436,7 @@
   function arcPts(cx, cy, rx, ry, a0, a1, n) { var o = [], i, a; for (i = 0; i <= n; i++) { a = a0 + (a1 - a0) * i / n; o.push(cx + rx * Math.cos(a), cy + ry * Math.sin(a)); } return o; }
   function polyArea(a) { var s = 0, n = a.length / 2, i, j; for (i = 0; i < n; i++) { j = (i + 1) % n; s += a[2 * i] * a[2 * j + 1] - a[2 * j] * a[2 * i + 1]; } return s / 2; }
   function mkB() {
-    var polys = [], lines = [], lits = [], B = {};
+    var polys = [], lines = [], lits = [], fls = [], B = {};
     function add(a, hole) {                                      // Füllungen gegen den Uhrzeigersinn, Löcher im Uhrzeigersinn
       var ar = polyArea(a), i, r;
       if ((ar > 0) === !!hole) { r = []; for (i = a.length - 2; i >= 0; i -= 2) r.push(a[i], a[i + 1]); a = r; }
@@ -334,6 +471,10 @@
       return B;
     };
     B.lit = function (x, y, w, h) { lits.push(x, y, w, h); return B; };
+    B.fl = function (a) { fls.push(a); return B; };                                 // hellere Fläche (Schnee, weisse Wände) – nur innerhalb der Form sichtbar
+    B.flr = function (x, y, w, h) { fls.push([x, y, x + w, y, x + w, y + h, x, y + h]); return B; };
+    B.flPath = function () { var P = new Path2D(), i; fls.forEach(function (a) { P.moveTo(a[0], a[1]); for (i = 2; i < a.length; i += 2) P.lineTo(a[i], a[i + 1]); P.closePath(); }); return P; };
+    B.hasFl = function () { return fls.length > 0; };
     B.fillPath = function () { var P = new Path2D(), i; polys.forEach(function (a) { P.moveTo(a[0], a[1]); for (i = 2; i < a.length; i += 2) P.lineTo(a[i], a[i + 1]); P.closePath(); }); return P; };
     B.linePath = function () { var P = new Path2D(), i; lines.forEach(function (a) { P.moveTo(a[0], a[1]); for (i = 2; i < a.length; i += 2) P.lineTo(a[i], a[i + 1]); }); return P; };
     B.lits = lits;
@@ -348,23 +489,45 @@
   var LM = {};                                                    // Wahrzeichen: Name -> function (B, G, u) oder { f: …, post: function (G, cx, h) }
   function lmDraw(G, cx, h, lm, o) {
     o = o || {};
-    var g = G.g, T = G.T, u = h / 100, B = mkB(), edge = o.edge || T.e1, fill = o.fill || T.f1, lw = o.lw || 1, P, S, i, f = typeof lm === 'function' ? lm : lm.f, bb, w, ht, tx = 0, al = o.a === undefined ? 1 : o.a, k;
+    var g = G.g, T = G.T, u = h / 100, B = mkB(), edge = o.edge || T.e1, fill = o.fill || T.f1, lw = o.lw || 1, P, S, i, f = typeof lm === 'function' ? lm : lm.f, bb, w, ht, tx = 0, al = o.a === undefined ? 1 : o.a, k, by = o.base === undefined ? hz + 1 : o.base;
     f(B, G, u); bb = B.bounds(); w = Math.max(10, bb[2] - bb[0]); ht = Math.max(20, bb[3]);
     if (o.fit) {                                                  // automatische Grösse: Höhe begrenzt durch Horizont, Breite durch Bildbreite
       u = Math.max(Math.min(hz * o.fit / ht, W * (o.wf || .32) / w), hz * (o.minf || .3) / ht) * (o.sz || 1); h = u * 100;
       tx = -(bb[0] + bb[2]) / 2;
     }
     k = D / u; P = B.fillPath(); S = B.linePath();
-    g.save(); g.translate(cx, (o.base === undefined ? hz + 1 : o.base)); g.scale(u, -u); g.translate(tx, 0); g.lineJoin = 'round'; g.lineCap = 'round';
-    if (o.halo !== 0) { var hg = g.createRadialGradient(0, ht * .46, 0, 0, ht * .46, Math.max(w, ht) * .8); hg.addColorStop(0, css(edge, .14)); hg.addColorStop(1, css(edge, 0)); g.fillStyle = hg; g.fillRect(-w * 1.2, -ht * .3, w * 2.4, ht * 1.8); }
+    g.save(); g.translate(cx, by); g.scale(u, -u); g.translate(tx, 0); g.lineJoin = 'round'; g.lineCap = 'round';
+    if (o.halo !== 0) {                                           // Schein um das Wahrzeichen + Lichtsäule dahinter
+      var hR = Math.max(w, ht) * .85, hg = g.createRadialGradient(0, ht * .46, 0, 0, ht * .46, hR); hg.addColorStop(0, css(edge, .2)); hg.addColorStop(.5, css(T.glow, .06)); hg.addColorStop(1, css(edge, 0)); g.fillStyle = hg; g.fillRect(-hR, ht * .46 - hR, 2 * hR, 2 * hR);
+    }
+    var uni = o.union || lm.union;                                // Tiere u. Ä.: nur der Aussenrand soll leuchten (Rand zuerst, dann die Füllung darüber)
+    if (uni) { g.strokeStyle = css(edge, .22 * al); g.lineWidth = 8 * k * lw; g.stroke(P); g.strokeStyle = css(edge, .95 * al); g.lineWidth = 3 * k * lw; g.stroke(P); }
     g.fillStyle = vgrad(g, ht, 0, [[0, css(mix(fill, edge, .2))], [1, css(fill)]]); g.fill(P);
-    g.strokeStyle = css(edge, .22 * al); g.lineWidth = 6 * k * lw; g.stroke(P); g.lineWidth = 4 * k * lw; g.stroke(S);
-    g.strokeStyle = css(edge, .95 * al); g.lineWidth = 1.5 * k * lw; g.stroke(P); g.lineWidth = 1.3 * k * lw; g.stroke(S);
+    if (B.hasFl()) { g.save(); g.clip(P); g.fillStyle = css(mix(T.pc, [255, 255, 255], .5), o.flA !== undefined ? o.flA : lm.flA !== undefined ? lm.flA : .34); g.fill(B.flPath()); g.restore(); }
+    if (o.shade !== 0) {                                          // Flutlicht von unten und Seitenlicht (Sonne/Mond liegen auf der Gegenseite)
+      g.save(); g.clip(P);
+      var up = g.createLinearGradient(0, 0, 0, ht * .75), uc = mix(T.pc, edge, .3), ua = o.up === undefined ? 1 : o.up;
+      up.addColorStop(0, css(uc, .5 * ua)); up.addColorStop(.35, css(uc, .2 * ua)); up.addColorStop(1, css(uc, 0)); g.fillStyle = up; g.fillRect(bb[0] - 4, -2, w + 8, ht * .78);
+      if (o.ld) {
+        var sd = g.createLinearGradient(bb[0], 0, bb[2], 0), l0 = o.ld < 0 ? 'rgba(255,255,255,.12)' : 'rgba(0,0,0,.26)', l1 = o.ld < 0 ? 'rgba(0,0,0,.26)' : 'rgba(255,255,255,.12)';
+        sd.addColorStop(0, l0); sd.addColorStop(.5, 'rgba(0,0,0,0)'); sd.addColorStop(1, l1); g.fillStyle = sd; g.fillRect(bb[0] - 4, -2, w + 8, ht + 8);
+      }
+      g.restore();
+    }
+    if (lm.win && o.nowin !== 1) {                                // beleuchtete Fenster (Raster in Pixeln, nur innerhalb der Form)
+      var wr = lm.win, wc = [css(T.pc, .95), css(mix(T.pc, [255, 255, 255], .5), .9), css(edge, .85)];
+      g.save(); g.clip(P); g.setTransform(1, 0, 0, 1, 0, 0);
+      winGrid(g, cx + u * (wr[0] + tx), by - u * wr[3], cx + u * (wr[2] + tx), by - u * wr[1], 6.4 * D, 9.4 * D, 2.4 * D, 3.5 * D, wr[4] || .42, wc, rng(G.seed + 17 + Math.round(w)), .16);
+      g.restore();
+    }
+    g.strokeStyle = css(edge, .22 * al); g.lineWidth = 6 * k * lw; if (!uni) g.stroke(P); g.lineWidth = 4 * k * lw; g.stroke(S);
+    g.strokeStyle = css(edge, .95 * al); g.lineWidth = 1.5 * k * lw; if (!uni) g.stroke(P); g.lineWidth = 1.3 * k * lw; g.stroke(S);
     if (B.lits.length) { g.fillStyle = css(T.pc, .9); for (i = 0; i < B.lits.length; i += 4) g.fillRect(B.lits[i], B.lits[i + 1], B.lits[i + 2], B.lits[i + 3]); }
     g.restore();
     if (lm.post) lm.post(G, cx, ht * u);
+    return { x0: cx + u * (bb[0] + tx), x1: cx + u * (bb[2] + tx), top: by - u * ht, u: u, w: u * w };
   }
-  function lmDrawAt(G, cx, base, h, lm, o) { o = o || {}; o.base = base; o.halo = 0; lmDraw(G, cx, h, lm, o); }
+  function lmDrawAt(G, cx, base, h, lm, o) { o = o || {}; o.base = base; o.halo = 0; o.shade = 0; o.nowin = 1; return lmDraw(G, cx, h, lm, o); }
 
   /* ---------- Gelände, Wolken und Vordergründe für die Hauptstadt-Welten ---------- */
   function cloudBand(G, cx, cy, w, h, col, a) {
@@ -372,16 +535,16 @@
     g.save(); g.translate(cx, cy); g.scale(1, h / w); gr = g.createRadialGradient(0, 0, 0, 0, 0, w / 2); gr.addColorStop(0, css(col, a)); gr.addColorStop(1, css(col, 0)); g.fillStyle = gr; g.fillRect(-w / 2, -w / 2, w, w); g.restore();
   }
   function rowhouses(G, fill, edge, seed, hFrac) {
-    var g = G.g, r = rng(seed), base = hz + 1, x = -6 * D, i, w, h, t;
+    var g = G.g, T = G.T, r = rng(seed), base = hz + 1, x = -6 * D, i, c, w, h, t, wc = css(T.pc, .88), wc2 = css(mix(T.pc, [255, 255, 255], .5), .85), rf;
     while (x < W + 6 * D) {
-      w = (22 + r() * 30) * D * (.6 + W / 1500); h = hz * hFrac * (.55 + r() * .6); t = r();
+      w = (22 + r() * 30) * D * (.6 + W / 1500); h = hz * hFrac * (.55 + r() * .6); t = r(); rf = t < .4 ? w * .36 : t < .7 ? w * .12 : w * .18;
       g.beginPath(); g.moveTo(x, base); g.lineTo(x, base - h);
       if (t < .4) { g.lineTo(x + w / 2, base - h - w * .36); g.lineTo(x + w, base - h); }
       else if (t < .7) { g.lineTo(x + w * .18, base - h); g.lineTo(x + w * .18, base - h - w * .12); g.lineTo(x + w * .82, base - h - w * .12); g.lineTo(x + w * .82, base - h); g.lineTo(x + w, base - h); }
       else g.lineTo(x + w, base - h - w * .18);
-      g.lineTo(x + w, base); g.closePath(); neon(g, css(fill), edge, .8);
-      g.fillStyle = css(G.T.pc, .8);
-      for (i = 0; i < 3; i++) if (r() < .5) g.fillRect(x + w * (.2 + i * .28), base - h * (.3 + r() * .5), 2.2 * D, 3 * D);
+      g.lineTo(x + w, base); g.closePath(); neon(g, vgrad(g, base - h - rf, base, [[0, css(fill)], [1, css(mix(fill, T.glow, .24))]]), edge, .8);
+      if (r() < .4) { g.fillStyle = css(fill); g.fillRect(x + w * (.62 + r() * .2), base - h - rf * .8 - w * .16, w * .1, w * .2); }                       // Schornstein
+      for (i = 0; i < 3; i++) for (c = 0; c < 2; c++) if (r() < .5) { g.fillStyle = r() < .2 ? wc2 : wc; g.fillRect(x + w * (.2 + c * .42), base - h * (.28 + i * .24) - 3 * D, 2.6 * D, 3.6 * D); }
       x += w;
     }
   }
@@ -396,19 +559,8 @@
       });
     }
   }
-  function acacias(G, fill, edge, seed) {
-    var g = G.g, r = rng(seed), xs = [.05, .22, .8, .93], i, x, h, w, by = hz + 1;
-    for (i = 0; i < xs.length; i++) {
-      x = W * (xs[i] + (r() - .5) * .03); h = hz * (.14 + r() * .12); w = h * (1.1 + r() * .5);
-      g.beginPath(); g.moveTo(x - h * .05, by); g.quadraticCurveTo(x - h * .02, by - h * .5, x - h * .12, by - h * .8); g.lineTo(x + h * .12, by - h * .8); g.quadraticCurveTo(x + h * .02, by - h * .5, x + h * .05, by); g.closePath(); neon(g, css(fill), edge, .6, .8);
-      g.beginPath(); g.ellipse(x, by - h * .86, w / 2, h * .13, 0, 0, 6.2832); g.moveTo(x + w * .3, by - h * .98); g.ellipse(x, by - h * .95, w * .32, h * .08, 0, 0, 6.2832); neon(g, css(fill), edge, .8);
-    }
-  }
-  function giraffe(B) {
-    B.ell(0, 50, 20, 9).r(-17, 0, 3.4, 44).r(-11, 0, 3.4, 44).r(11, 0, 3.4, 44).r(17, 0, 3.4, 44).p([12, 54, 20, 52, 34, 90, 28, 94]).ell(33, 95, 7, 3.4).tube(33, 98, 33, 104, 1.6).ln([-20, 52, -26, 36]);
-  }
   function giraffes(G, fill, edge, seed) {
-    var r = rng(seed), xs = [.08, .17], i;
+    var r = rng(seed), xs = [.37, .45], i;
     for (i = 0; i < xs.length; i++) lmDrawAt(G, W * (xs[i] + r() * .02), hz + 1 + 4 * D, hz * (.3 - i * .06), giraffe, { fill: fill, edge: edge, lw: .8 });
   }
   function sailboat(B) { B.p([-30, 0, 30, 0, 22, 8, -22, 8]).p([-4, 10, -4, 70, 22, 10]).p([-10, 10, -10, 54, -28, 10]).ln([-4, 70, -4, 82]); }
@@ -416,10 +568,6 @@
   function sailboats(G, fill, edge, seed, shape) {
     var r = rng(seed), xs = [.07, .22, .84, .95], i;
     for (i = 0; i < xs.length; i++) lmDrawAt(G, W * (xs[i] + (r() - .5) * .02), hz + 1 + (6 + r() * 14) * D, hz * (.1 + r() * .08), shape || sailboat, { fill: fill, edge: edge, lw: .8 });
-  }
-  function camel(B) { B.ell(0, 46, 22, 9).ell(-8, 58, 6, 7).ell(10, 58, 5, 6).p([20, 52, 28, 52, 34, 80, 30, 82]).ell(36, 83, 6, 3).r(-18, 0, 3.4, 40).r(-12, 0, 3.4, 40).r(11, 0, 3.4, 40).r(17, 0, 3.4, 40); }
-  function caravan(G, fill, edge, x0, n, s) {
-    for (var i = 0; i < n; i++) lmDrawAt(G, x0 + i * s * 1.05, hz + 1 + (3 + i) * D, s * .9, camel, { fill: fill, edge: edge, lw: .7 });
   }
   function terrain(G, kind, seed) {
     var T = G.T, snow = T.x ? T.x[2] : [255, 255, 255];
@@ -444,7 +592,7 @@
     else if (kind === 'giraffes') { ridge(G, hz * .04, 3, T.f2, T.e2, .9, seed + 2, 1); giraffes(G, T.f2, T.e2, seed + 3); acacias(G, T.f2, T.e1, seed + 4); }
     else if (kind === 'boats') sailboats(G, T.f2, T.e2, seed + 3);
     else if (kind === 'gondolas') sailboats(G, T.f2, T.e2, seed + 3, gondola);
-    else if (kind === 'caravan') { ridge(G, hz * .05, 3, T.f2, T.e2, .9, seed + 2, 1); caravan(G, T.f2, T.e2, W * .1, 3, hz * .2); }
+    else if (kind === 'caravan') { ridge(G, hz * .05, 3, T.f2, T.e2, .9, seed + 2, 1); caravan(G, T.f2, T.e2, W * .12, 3, hz * .24); }
     else if (kind === 'spikes') spikes(G, .12, T.f2, T.e2, seed + 2, 1, 1.6);
   }
 
@@ -902,6 +1050,385 @@
     a.push(15, 44, 18, 0); B.p(a);
     B.p([-40, 20, -40, 26, -34, 31, -28, 26, -28, 20]).p([-18, 32, -18, 38, -12, 43, -6, 38, -6, 32]).lit(-36, 21, 3, 3).lit(-14, 33, 3, 3);
   };
+  /* ---------- Wahrzeichen 5: Neuzeichnungen (klare, eindeutige Formen) ---------- */
+  function lens(cx, by, h, w, ang, bulge) {                      // Blütenblatt / Palmblatt: Fuss (cx, by), Höhe h, Breite w, nach rechts geneigt um ang
+    var n = 10, i, t, hw, a = [], ca = Math.cos(ang), sa = Math.sin(ang), b = bulge || .7;
+    function put(x, y) { a.push(cx + x * ca + y * sa, by - x * sa + y * ca); }
+    for (i = 0; i <= n; i++) { t = i / n; hw = w * .5 * Math.sin(PI * Math.pow(t, b)); put(hw, t * h); }
+    for (i = n; i >= 0; i--) { t = i / n; hw = w * .5 * Math.sin(PI * Math.pow(t, b)); put(-hw, t * h); }
+    return a;
+  }
+  function closed(a) { return a.concat([a[0], a[1]]); }
+
+  LM.berlin = function (B) {                                     // Brandenburger Tor mit Quadriga + Fernsehturm
+    var i, hx;
+    for (i = 0; i < 6; i++) B.r(-24 + i * 9.6, 0, 3.8, 30);
+    B.r(-30, 30, 60, 7).r(-27, 37, 54, 6).r(-42, 0, 10, 26).r(32, 0, 10, 26).p([-42, 26, -37, 31, -32, 26]).p([32, 26, 37, 31, 42, 26]);
+    B.r(-12, 43, 24, 3).r(-9, 46, 18, 3);                       // Sockel und Wagen
+    for (i = 0; i < 4; i++) { hx = -7.2 + i * 4.8; B.tube(hx, 49, hx + (i < 2 ? -2.2 : 2.2), 54.4, 2.8).ell(hx + (i < 2 ? -3.4 : 3.4), 55.4, 2.5, 1.6); }   // vier Pferde
+    B.tube(0, 49, 0, 60, 3.4).circ(0, 62, 1.6).ln([0, 60, 0, 70]).arcLn(0, 67.4, 3, 3, 0, 2 * PI);                                                  // Siegesgöttin mit Kranz
+    B.s(-60, [1.8, 0, 1.2, 60, 0, 60]).circ(-60, 67, 7).ln([-67, 67, -53, 67]).ln([-60, 74, -60, 100]).lit(-62.5, 70, 5, 1.6);
+  };
+  LM.berlin.win = [-41, 3, -33, 22, .5];
+
+  LM.reykjavik = function (B) {                                  // Hallgrímskirkja: Turm, Flügel aus Basaltsäulen
+    var i, x, hs = [44, 34, 25, 17];
+    B.r(-38, 0, 76, 4).r(-10, 4, 20, 58).s(0, [6.6, 62, 6.6, 74, 4.6, 74, 4.6, 86, 2.4, 92, 0, 100]).c(0, 100, .9, 7).c(0, 104, 5, .9);
+    for (i = 0; i < 4; i++) { x = 10 + i * 5; B.r(x, 4, 5, hs[i]).r(-x - 5, 4, 5, hs[i]).tri(x + 2.5, 4 + hs[i], 5, 3.4).tri(-x - 2.5, 4 + hs[i], 5, 3.4); }
+    B.lit(-1.3, 10, 2.6, 36).lit(-1, 50, 2, 7).lit(-3.6, 77, 1.4, 6).lit(2.2, 77, 1.4, 6);
+  };
+
+  LM.oslo = function (B) {                                       // Opernhaus: Dach schräg aus dem Fjord, Bühnenturm
+    B.p([-62, 0, -62, 2, -34, 7, -6, 17, 16, 27, 31, 32, 31, 0]).r(30, 0, 30, 52).p([30, 52, 60, 52, 60, 58, 30, 55]);
+    B.ln([31, 32, -30, 0]).ln([31, 32, -6, 0]).ln([31, 32, 16, 0]).ln([31, 32, -52, 2.4]).ln([30, 20, 60, 20]).ln([30, 38, 60, 38]);
+  };
+  LM.oslo.win = [31, 3, 59, 50, .5];
+
+  LM.kopenhagen = function (B) {                                 // Erlöserkirche (Wendeltreppen-Turm) + Börse mit Drachenschwänzen
+    var i, j, y, hw, z = [], pts;
+    B.r(-9, 0, 18, 38).r(-6.5, 38, 13, 10).s(0, [5, 48, 4.6, 52, .6, 98, 0, 100]).circ(0, 101.4, 2.2).tube(0, 103, 0, 108, 1.2).ln([-2, 106, 2, 106]).arch(-4.4, 6, 3, 11).arch(4.4, 6, 3, 11).lit(-2.6, 25.4, 5.2, 5.2).lit(-1.2, 40, 2.4, 5);
+    for (i = 0; i < 10; i++) { y = 50 + i * 4.8; hw = 4.4 * (1 - (y - 48) / 50) + .3; B.ln([-hw, y, hw * .86, y + 3.2]); }
+    B.r(-64, 0, 36, 14).p([-66, 14, -60, 23, -32, 23, -26, 14]).tri(-55, 23, 6, 6).tri(-44, 23, 6, 6).tri(-33, 23, 6, 6).p([-49, 23, -41, 23, -42.4, 34, -47.6, 34]);
+    for (j = 0; j < 3; j++) { pts = []; for (y = 34; y <= 66; y += 2) pts.push(-45 + 2.8 * Math.sin((y - 34) * .3 + j * 2.09) * (1 - (y - 34) / 36), y); B.ln(pts); }
+    B.ln([-45, 66, -45, 76]).lit(-60, 5, 3, 3).lit(-52, 5, 3, 3).lit(-44, 5, 3, 3).lit(-36, 5, 3, 3);
+  };
+
+  LM.riga = function (B) {                                       // Freiheitsdenkmal, Petrikirche, Schwarzhäupterhaus
+    B.r(-12, 0, 24, 3).r(-9, 3, 18, 3).r(-6.5, 6, 13, 3).r(-5, 9, 10, 9).s(0, [3.6, 18, 3, 68, 3.8, 68, 3.8, 71, 0, 71]).tube(0, 71, 0, 82, 3.6).circ(0, 84.6, 1.8).tube(0, 78, -5.5, 92, 1.3).tube(0, 78, 5.5, 92, 1.3)
+      .star(-6, 96, 2.9, 1.2).star(0, 100, 3, 1.25).star(6, 96, 2.9, 1.2);
+    B.s(-38, [6, 0, 6, 42, 4.6, 42, 4.6, 56, 3, 56, 0, 100]).r(-44, 0, 12, 3).arch(-38, 4, 3.4, 12);
+    B.s(36, [13, 0, 13, 26, 9.6, 26, 9.6, 33, 6.2, 33, 6.2, 39, 2.8, 39, 2.8, 45, 0, 45]).tri(26, 26, 4, 8).tri(46, 26, 4, 8).lit(30, 8, 2.6, 4).lit(34.7, 8, 2.6, 4).lit(39.4, 8, 2.6, 4).lit(32, 17, 2.6, 4).lit(37.4, 17, 2.6, 4);
+  };
+
+  LM.vilnius = function (B) {                                    // Gediminas-Turm auf dem Burgberg + Kathedrale mit Säulenhalle
+    var i;
+    B.p([0, 0, 12, 12, 22, 24, 33, 30, 44, 24, 54, 12, 66, 0]).c(33, 28, 13, 24).r(26, 52, 3.2, 3).r(32, 52, 3.2, 3).r(38, 52, 3.2, 3).tri(33, 55, 15, 13).ln([33, 68, 33, 82]).p([33, 82, 33, 76, 46, 79]).lit(31.6, 36, 2.8, 5).lit(31.6, 24, 2.8, 5);
+    B.r(-56, 0, 46, 18).p([-58, 18, -33, 31, -8, 18]).c(-70, 0, 9, 50).r(-74.5, 50, 9, 3).tri(-70, 53, 10.5, 10).ln([-70, 63, -70, 70]);
+    for (i = 0; i < 5; i++) B.hr(-52 + i * 8.6, 1, 4.4, 13);
+  };
+
+  LM.ljubljana = function (B) {                                  // Burg auf dem Hügel + Drache der Drachenbrücke
+    var i;
+    B.p([-66, 0, -52, 8, -36, 20, -18, 28, 2, 30, 20, 26, 30, 12, 34, 0]).r(-36, 28, 42, 11);
+    for (i = 0; i < 10; i++) B.r(-35 + i * 4.2, 39, 2.4, 2.4);
+    B.c(-32, 28, 10, 27).tri(-32, 55, 13, 10).c(-4, 28, 11, 33).tri(-4, 61, 15, 13).ln([-4, 74, -4, 88]).p([-4, 88, -4, 82, 8, 85]).c(-18, 28, 7, 19).tri(-18, 47, 9, 7).lit(-33.4, 40, 2.8, 4).lit(-5.4, 44, 2.8, 4).lit(-19.4, 36, 2.8, 4);
+  };
+  LM.ljubljana.post = function (G, cx, h) { lmDrawAt(G, cx + h * .26, hz + 1, h * .5, dragonB, { fill: G.T.f1, edge: G.T.e2, lw: .9 }); };
+  function dragonB(B) {                                          // Drache der Drachenbrücke (schaut nach links)
+    B.r(-9, 0, 18, 15).r(-11.4, 15, 22.8, 3.2).ell(0, 27, 12.4, 6.6).tube(8, 24.6, 15.6, 22, 4).tube(15.6, 22, 20.6, 26.6, 3.2).tube(20.6, 26.6, 20.4, 34, 2.4).tri(20.4, 34, 3.4, 6)
+      .tube(-8, 30, -12, 38.5, 5).tube(-12, 38.5, -12.4, 45, 4).ell(-14.8, 47, 5.2, 3).p([-19.6, 48.4, -27.6, 46.6, -19.6, 44.6]).tri(-11.6, 49.4, 2.6, 5.2)
+      .p([1, 31, 4.6, 52, 8.6, 46, 11, 59, 15, 49, 20, 60, 22, 40, 15, 31]).p([-2.6, 31, -7, 50, -2.6, 46, 0, 58, 3, 49, 6.6, 57, 8, 33]);
+    B.lit(-16.6, 47.6, 1.8, 1.2);
+  }
+  dragonB.union = 1;
+  LM.lissabon = function (B) {                                   // Torre de Belém + Brücke des 25. April
+    var i, x, a, z;
+    B.p([-58, 0, -58, 8, -54, 12, -6, 12, -2, 8, -2, 0]);
+    for (i = 0; i < 11; i++) B.r(-54 + i * 4.4, 12, 2.4, 2.6);
+    B.c(-30, 12, 22, 42).r(-41, 54, 22, 2);
+    for (i = 0; i < 5; i++) B.r(-40.4 + i * 4.6, 56, 2.6, 2.6);
+    B.c(-41, 50, 5.4, 9).dome(-41, 59, 3, 4.4).c(-19, 50, 5.4, 9).dome(-19, 59, 3, 4.4).c(-30, 56, 7, 7).dome(-30, 63, 4.4, 6).c(-30, 69, .9, 4);
+    for (i = 0; i < 3; i++) B.arch(-36 + i * 6, 22, 4.2, 9).arch(-36 + i * 6, 38, 4.2, 9);
+    B.hc(-30, 16, 2.2).lit(-31, 15.6, 2, .8);
+    B.r(10, 20, 54, 2.4).tube(22, 0, 22, 66, 2.8).tube(52, 0, 52, 66, 2.8).ln([20.8, 40, 53.2, 40]).ln([20.8, 56, 53.2, 56]);
+    z = []; for (x = 4; x <= 22; x += 2) z.push(x, 66 - Math.pow((22 - x) / 18, 1.6) * 40);
+    B.ln(z); z = []; for (x = 22; x <= 52; x += 2) z.push(x, 66 - 40 * Math.sin(PI * (x - 22) / 30) * .62 * 1 + 0);
+    B.ln(z); z = []; for (x = 52; x <= 70; x += 2) z.push(x, 66 - Math.pow((x - 52) / 18, 1.6) * 40);
+    B.ln(z);
+    for (x = 26; x <= 48; x += 3) B.ln([x, 22.4, x, 66 - 40 * Math.sin(PI * (x - 22) / 30) * .62]);
+  };
+
+  LM.luxemburg = function (B) {                                  // Adolphe-Brücke über das Tal + Kathedrale
+    var i;
+    B.r(-62, 0, 124, 44).hp([-38, 0, -38, 2, -37.4, 8, -34, 18, -26, 28, -14, 35, 0, 38, 14, 35, 26, 28, 34, 18, 37.4, 8, 38, 2, 38, 0]).arch(-52, 0, 10, 24).arch(52, 0, 10, 24).hr(-3, 12, 6, 14);
+    B.r(-62, 44, 124, 2.6);
+    for (i = -15; i <= 15; i++) B.r(i * 4 - .6, 46.6, 1.2, 3.6);
+    B.r(-62, 50, 124, 1.2).r(-14, 51, 28, 10).s(0, [2.4, 61, 2.1, 78, 0, 96]).s(-9, [2, 61, 1.6, 74, 0, 86]).s(9, [2, 61, 1.6, 74, 0, 86]).lit(-3, 54, 2.4, 4).lit(1, 54, 2.4, 4);
+  };
+
+  function bands(B, cx, by, h, w, ang, bulge, n) {                // waagrechte Betonfugen quer über ein Blatt
+    var i, s, tt, hw, ca = Math.cos(ang), sa = Math.sin(ang), mx, my;
+    for (i = 1; i <= n; i++) { s = h * (i / (n + 1)) * .96; tt = s / h; hw = w * .5 * Math.sin(PI * Math.pow(tt, bulge)) * .9; mx = cx + s * sa; my = by + s * ca; B.ln([mx - hw * ca, my + hw * sa, mx + hw * ca, my - hw * sa]); }
+  }
+  LM.algier = function (B) {                                     // Maqam Echahid: drei hohe Betonblätter auf einem Sockel mit ewiger Flamme
+    var L = [[0, 8, 94, 9, 0], [-9.5, 8, 74, 8.4, .1], [9.5, 8, 74, 8.4, -.1]], i, l;
+    B.r(-44, 0, 88, 3).r(-38, 3, 76, 3).r(-30, 6, 60, 2);
+    for (i = 0; i < 3; i++) { l = L[i]; B.p(lens(l[0], l[1], l[2], l[3], l[4], .85)); }
+    for (i = 0; i < 3; i++) { l = L[i]; B.ln(closed(lens(l[0], l[1], l[2], l[3], l[4], .85))); bands(B, l[0], l[1], l[2], l[3], l[4], .85, i ? 5 : 7); }
+    B.p([-3.2, 8, -1.4, 13, 0, 16, 1.4, 13, 3.2, 8]).lit(-26, 3.4, 2.4, 2).lit(-14, 3.4, 2.4, 2).lit(12, 3.4, 2.4, 2).lit(24, 3.4, 2.4, 2);
+  };
+
+  LM.santorin = function (B) {                                   // Caldera-Hang mit weissen Würfelhäusern, blauen Kuppeln und Windmühle
+    var i, x, hh, rx = [-64, -56, -48, -40, -32, -24, -16, -8, 0, 8, 18, 30, 44, 58, 64], ry = [24, 30, 29, 34, 33, 36, 34, 30, 25, 20, 15, 10, 5, 2, 0], a = [-64, 0], d = [-50, -24, 2], k, row;
+    function rim(px) { var j = 0; while (j < rx.length - 2 && px > rx[j + 1]) j++; return ry[j] + (ry[j + 1] - ry[j]) * (px - rx[j]) / (rx[j + 1] - rx[j]); }
+    for (i = 0; i < rx.length; i++) a.push(rx[i], ry[i]);
+    B.p(a);
+    for (row = 0; row < 3; row++) for (i = 0; i < 22; i++) {
+      x = -63 + i * 4.8 + row * 2.4; if (x > 40) continue; hh = 3.6 + ((i * 7 + row * 3) % 4) * 1.3; if ((i + row) % 5 === 4) continue;
+      B.r(x, rim(x + 2.5) - 3.2 - row * 9, 4.2, hh + 3.2).flr(x, rim(x + 2.5) - 3.2 - row * 9, 4.2, hh + 3.2); if (i % 3 === 1) B.lit(x + 1.3, rim(x + 2.5) - row * 9 + 1, 1.5, 1.9);
+    }
+    for (k = 0; k < d.length; k++) {
+      x = d[k]; B.c(x, rim(x) - 2, 8, 9).flr(x - 4, rim(x) - 2, 8, 9).dome(x, rim(x) + 7, 4.4, 5.2).ln([x, rim(x) + 12.2, x, rim(x) + 15.6]).ln([x - 1.4, rim(x) + 14.4, x + 1.4, rim(x) + 14.4]);
+      B.c(x + 7.6, rim(x + 7.6) - 2, 3.8, 16).flr(x + 5.7, rim(x + 7.6) - 2, 3.8, 16).arch(x + 7.6, rim(x + 7.6) + 8, 1.9, 4.2).tri(x + 7.6, rim(x + 7.6) + 14, 4.4, 3.6);
+    }
+    B.p([16, 12, 25, 12, 23, 30, 18, 30]).flr(16.4, 12.4, 8, 17).tri(21, 30, 9, 6).ln([21, 36, 34, 49]).ln([21, 36, 8, 23]).ln([21, 36, 34, 23]).ln([21, 36, 8, 49]).ln([26.5, 42.5, 30, 38.6]).ln([15.5, 29.5, 12, 33.6]).circ(21, 36, 1.5);
+    B.ln([-12, 30, -4, 24, -14, 19, -5, 12, -15, 8, -6, 3]);
+  };
+  LM.santorin.flA = .62;
+
+  LM.kapstadt = (function () {
+    var f = function (B) {                                       // Tafelberg mit Wolkentuch, Löwenkopf, Teufelsspitze
+      var i, x, cl = [-8, 63, -2, 69, 8, 71, 20, 69, 28, 66, 34, 67, 42, 62, 38, 58, 34, 59, 31, 53, 25, 58, 21, 52, 14, 58, 9, 52, 3, 58, -2, 54];
+      B.p([-98, 0, -92, 8, -86, 20, -80, 34, -74, 44, -68, 48, -62, 44, -58, 34, -54, 22, -50, 0]);
+      B.p([-64, 0, -60, 12, -56, 26, -52, 40, -48, 54, -46, 62, -40, 64, -10, 65, 20, 64, 40, 62, 46, 58, 50, 46, 54, 32, 60, 18, 66, 8, 72, 0]);
+      B.p([64, 0, 72, 10, 78, 24, 84, 38, 88, 46, 92, 40, 96, 28, 102, 14, 108, 0]);
+      for (i = 0; i < 17; i++) { x = -46 + i * 6.3; B.ln([x, 63.6 - (i % 2) * 2.4, x + (i % 3 - 1) * 1.8, 47 - (i % 4) * 4.6]); }
+      B.ln([-84, 24, -78, 34, -74, 24]).ln([-92, 12, -86, 22]).ln([66, 10, 72, 22, 78, 30]).ln([-60, 8, -44, 58]);
+      B.p(cl).fl(cl);
+      for (i = 0; i < 9; i++) B.lit(-42 + i * 6.2 + (i % 2) * 2, 1.4 + (i % 3) * 1.6, 1.6, 1.6);
+    };
+    f.post = function (G, cx, h) { cloudBand(G, cx - h * .05, hz + 1 - h * .5, h * 1.4, h * .16, [255, 255, 255], .2); };
+    return f;
+  })();
+
+  LM.kapstadt.flA = .6;
+  LM.himalaya = function (B) {                                   // Everest mit Schneefahne + Stupa
+    B.p([-62, 0, -54, 10, -46, 24, -38, 38, -32, 52, -26, 70, -22, 66, -17, 64, -13, 76, -8, 88, -3, 96, 0, 100, 4, 94, 8, 83, 12, 73, 17, 66, 22, 61, 27, 59, 31, 52, 37, 42, 45, 30, 53, 16, 62, 0]);
+    B.fl([-26, 70, -22, 66, -17, 64, -13, 76, -8, 88, -3, 96, 0, 100, 4, 94, 8, 83, 12, 73, 6, 70, 2, 76, -4, 70, -9, 74, -14, 66, -20, 72]).fl([12, 73, 17, 66, 22, 61, 27, 59, 29, 55, 20, 58, 14, 62]);
+    B.ln([0, 100, -6, 78, -10, 56, -20, 24, -26, 4]).ln([0, 100, 5, 78, 10, 52, 20, 22, 26, 4]).ln([-3, 90, -5, 74, -4, 58]).ln([6, 86, 8, 70, 11, 60]).ln([-20, 66, -14, 50, -18, 38]).ln([24, 58, 22, 46, 28, 34]);
+  };
+
+  LM.mexiko = function (B) {                                     // Engel der Unabhängigkeit + Torre Latinoamericana
+    B.r(-24, 0, 48, 4).r(-19, 4, 38, 4).r(-14, 8, 28, 4).r(-9, 12, 18, 11).c(-12, 23, 4, 6).c(12, 23, 4, 6).s(0, [3.4, 23, 2.9, 66, 0, 66]).s(0, [2.9, 66, 5.4, 68.4, 5.4, 71, 3.6, 73, 0, 73]).r(-3, 73, 6, 3);
+    B.tube(0, 76, 0, 89, 3.8).circ(0, 91.4, 1.8);
+    B.p([1.5, 80, 6, 82, 10.6, 88, 13.6, 97, 9.6, 94.4, 10.4, 100, 6.2, 95.2, 5.6, 101, 2.6, 93]).p([-1.5, 80, -6, 82, -10.6, 88, -13.6, 97, -9.6, 94.4, -10.4, 100, -6.2, 95.2, -5.6, 101, -2.6, 93]);
+    B.tube(-1, 86, -4.4, 98, 1.3).arcLn(-4.8, 100.8, 2.8, 2.8, 0, 2 * PI).ln([1, 85, 5, 79]);
+    B.c(40, 0, 13, 52).c(40, 52, 9, 8).s(40, [4.6, 60, 3.4, 70, 0, 76]).c(40, 76, .9, 24).c(54, 0, 8, 26).lit(37, 20, 2.4, 3).lit(42, 20, 2.4, 3).lit(37, 38, 2.4, 3).lit(42, 38, 2.4, 3);
+  };
+  LM.mexiko.win = [34, 3, 46, 50, .5];
+
+  LM.jakarta = function (B) {                                    // Monas: Obelisk mit Plattform und goldener Flamme
+    B.r(-44, 0, 88, 3).r(-38, 3, 76, 3).r(-30, 6, 60, 4).r(-6, 10, 12, 4);
+    B.p([-3.8, 14, 3.8, 14, 2.6, 64, -2.6, 64]).p([-13, 66.6, -10, 62.4, 10, 62.4, 13, 66.6]).r(-10, 64.4, 20, 2.2).p([-2.6, 66.6, 2.6, 66.6, 1.5, 88, -1.5, 88]);
+    B.p([-2.8, 88, -3.6, 93, -1.6, 97, -2, 102, 0, 108, 2, 102, 1.6, 97, 3.6, 93, 2.8, 88]).lit(-.9, 90, 1.8, 5).lit(-3.4, 38, 1.4, 6).lit(2, 38, 1.4, 6);
+  };
+
+  LM.colombo = function (B) {                                    // Lotus-Turm (Blütenknospe) + Welthandelszentrum
+    var i, pet = [[0, 40, 11, 0], [0, 34, 10, .4], [0, 34, 10, -.4], [0, 25, 9, .78], [0, 25, 9, -.78]];
+    B.r(-12, 0, 24, 4).s(0, [2.8, 4, 1.5, 60, 0, 60]).tube(0, 60, 0, 64, 5);
+    for (i = 0; i < pet.length; i++) { B.p(lens(pet[i][0], 60, pet[i][1], pet[i][2], pet[i][3], .7)); B.ln(closed(lens(pet[i][0], 60, pet[i][1], pet[i][2], pet[i][3], .7))); }
+    B.ell(0, 60, 6.4, 2).ln([0, 100, 0, 114]).lit(-1, 66, 2, 6);
+    B.c(-34, 0, 11, 56).c(-34, 56, 6, 5).c(-34, 61, .8, 8).c(-22, 0, 8, 44).lit(-36.6, 20, 2.4, 3).lit(-32, 20, 2.4, 3).lit(-36.6, 36, 2.4, 3).lit(-32, 36, 2.4, 3);
+  };
+
+  LM.hanoi = function (B) {                                      // Einsäulenpagode im Lotusteich
+    var i;
+    B.r(-44, 0, 88, 2.4).ell(-32, 3, 6, 1.1).ell(30, 3.2, 7, 1.2).ell(-18, 3, 4, .9).ell(40, 3, 3.6, .9);
+    B.c(0, 2.4, 6.4, 24).c(0, 2.4, 10, 3).r(-14, 26.4, 28, 3).c(-10, 29.4, 2.2, 10).c(10, 29.4, 2.2, 10).c(0, 29.4, 2.2, 10).r(-11, 29.4, 22, 1.6);
+    B.p([-22, 44, -17, 38.6, -12, 39.4, 12, 39.4, 17, 38.6, 22, 44, 16.4, 41.6, 11, 44, 6, 48, 3, 54, -3, 54, -6, 48, -11, 44, -16.4, 41.6]).tri(0, 54, 3, 5.4).lit(-6.6, 31, 3, 5).lit(3.6, 31, 3, 5);
+    B.ln([-4, 29.4, -4, 39.4]).ln([4, 29.4, 4, 39.4]);
+  };
+
+  LM.dhaka = function (B) {                                      // Ahsan Manzil, der rosa Palast am Fluss
+    var i, x;
+    B.r(-46, 0, 92, 22).r(-46, 22, 92, 18).r(-46, 40, 92, 2).r(-15, 0, 30, 46).p([-17, 46, 0, 55, 17, 46]).c(0, 46, 20, 8).dome(0, 54, 11, 15).c(0, 69, 2.6, 6).tri(0, 75, 3.4, 9).dome(-30, 42, 5, 6).dome(30, 42, 5, 6);
+    for (i = 0; i < 4; i++) { x = [-40, -31, 31, 40][i]; B.arch(x, 2, 5.4, 15).arch(x, 24, 5.4, 12); }
+    B.arch(-7, 3, 6, 15).arch(7, 3, 6, 15).arch(0, 26, 7, 14).arch(-8.6, 26, 4, 10).arch(8.6, 26, 4, 10);
+    B.p([-34, 0, -22, 0, -15, 12, -15, 14, -22, 5, -34, 5]).p([34, 0, 22, 0, 15, 12, 15, 14, 22, 5, 34, 5]).flr(-46, 0, 92, 40).lit(-1.4, 56, 2.8, 4);
+  };
+
+  LM.seoul = function (B) {                                      // N Seoul Tower auf dem Namsan + Gwanghwamun-Tor
+    B.p([-62, 0, -48, 8, -34, 18, -20, 28, -8, 33, 6, 33, 18, 28, 32, 18, 46, 8, 62, 0]);
+    B.s(0, [2.6, 32, 1.8, 66, 0, 66]).ell(0, 68, 8.2, 2.8).ell(0, 73, 6.2, 2.6).c(0, 75, 7, 1.4).ln([0, 77, 0, 100]).ln([-4, 90, 4, 90]).lit(-5, 67.6, 10, 1.1).lit(-3.6, 72.6, 7.2, 1);
+    B.r(-60, 0, 30, 9).arch(-45, 0, 9, 8).r(-56, 9, 22, 9).p([-62, 20, -56, 17.6, -34, 17.6, -28, 20, -33, 20.6, -38, 24, -42, 28, -48, 28, -52, 24, -57, 20.6]).tri(-45, 28, 3, 3.6).lit(-52, 11, 3, 4).lit(-44, 11, 3, 4).lit(-36, 11, 3, 4);
+  };
+
+  LM.wellington = function (B) {                                 // Beehive (Parlament) + Altes Parlament + Holzhäuser am Hang
+    var i;
+    B.c(14, 0, 40, 14).c(14, 14, 33, 12).c(14, 26, 26, 11).c(14, 37, 19, 9).dome(14, 46, 9, 10).c(14, 56, 1.2, 6);
+    for (i = 0; i < 8; i++) B.lit(-3.4 + i * 4.8, 5, 2.4, 3.4);
+    for (i = 0; i < 6; i++) B.lit(.2 + i * 5.4, 17, 2.4, 3);
+    B.r(-60, 0, 38, 20).p([-62, 20, -41, 29, -20, 20]).c(-41, 20, 14, 5);
+    for (i = 0; i < 6; i++) B.hr(-56 + i * 6, 2, 3.2, 12);
+    B.ln([-66, 0, -50, 0]);
+    B.c(52, 0, 2.4, 44).c(52, 44, 10, 2);
+  };
+  LM.wellington.win = [-4, 2, 31, 40, .5];
+
+  LM.rio = function (B) {                                        // Corcovado mit Christus-Statue, Zuckerhut mit Seilbahn
+    B.p([-62, 0, -50, 14, -36, 36, -24, 54, -12, 64, -2, 68, 8, 62, 22, 44, 34, 24, 40, 0]);
+    B.r(-19.6, 66, 7.2, 10).p([-19.6, 76, -12.4, 76, -13.8, 98, -18.2, 98]).tube(-16, 96, -35, 92, 2.8).tube(-16, 96, 3, 92, 2.8).circ(-16, 101.6, 2.9).tube(-16, 98, -16, 100, 2);
+    B.dome(54, 0, 16, 40).dome(32, 0, 8, 18).ln([32, 18, 54, 40]).lit(-3, 4, 2, 2).lit(8, 3, 2, 2);
+  };
+
+  LM.skopje = function (B) {                                     // Steinbrücke und Millennium-Kreuz auf dem Vodno
+    var i;
+    B.p([24, 22, 34, 40, 44, 54, 54, 60, 64, 52, 72, 36, 80, 22]).c(54, 60, 3.6, 30).c(54, 80, 18, 3.6).lit(53, 66, 2, 8);
+    B.r(-62, 0, 124, 24);
+    for (i = 0; i < 9; i++) B.arch(-52 + i * 12, 0, 8, 17);
+    B.r(-62, 24, 124, 2.6).tube(-62, 28.6, 62, 28.6, .8).r(-62, 26.6, 124, .8);
+  };
+
+  LM.sphinx = function (B) {                                     // Sphinx von Gizeh (Seitenansicht)
+    B.p([-54, 0, -54, 10, -50, 20, -40, 26, -22, 27, -4, 26, 8, 27, 14, 28, 30, 28, 37, 31, 41, 20, 43, 11, 54, 9.4, 59, 6, 59, 0]).ell(-40, 12, 12, 13);
+    B.p([12, 28, 8, 42, 10, 56, 16, 62, 28, 64, 36, 62, 40, 56, 41, 50, 45, 47.4, 41, 45, 41, 38, 37, 31, 30, 28]).p([13, 28, 5, 40, 8, 56, 14, 60, 18, 40, 20, 28]);
+    B.ln([14, 58, 24, 62]).ln([12, 50, 19, 52]).ln([10, 42, 17, 44]).ln([41, 20, 38, 12]).lit(31, 49, 2.4, 1.4).tube(-54, 12, -60, 3, 2);
+  };
+
+  LM.liberty = function (B) {                                    // Freiheitsstatue auf ihrer Insel
+    var i;
+    B.p([-26, 0, -20, 3, 20, 3, 26, 0]).r(-15, 3, 30, 5).r(-12, 8, 24, 7).r(-9.4, 15, 18.8, 14).p([-9.4, 29, 9.4, 29, 7.4, 41, -7.4, 41]);
+    B.p([-6.8, 41, 6.8, 41, 5.2, 63, 3.2, 70, -3.2, 70, -5.4, 63]).circ(0, 73.4, 3.3).tube(-4.4, 64, -7.8, 87, 2.7).p([-11, 86, -5.2, 86, -6, 90, -10.2, 90]).p([-9.8, 90, -6.2, 90, -8, 98.6]);
+    for (i = -3; i <= 3; i++) B.tube(i * 1.4, 75.8, i * 3.8, 82.5 - Math.abs(i) * 1.1, 1.1);
+    B.p([2.6, 57, 8.4, 58, 9.2, 65, 3.4, 64]).tube(3.6, 52, 5, 62, 2.4).lit(-1, 4, 2, 2);
+  };
+
+  LM.empire = function (B) {                                     // Empire State Building
+    B.r(-15, 0, 30, 34).r(-11, 34, 22, 20).r(-8, 54, 16, 10).r(-5, 64, 10, 9).r(-3, 73, 6, 6).s(0, [2, 79, 1.1, 93, 0, 100]).ln([0, 100, 0, 112]);
+  };
+  LM.empire.win = [-14, 3, 14, 52, .5];
+
+  /* ---------- Arktis: Eisberge, Gletscherwand, Eisschollen, Eisbär ---------- */
+  function iceberg(G, cx, w, h, seed, fill, edge, snow) {
+    var g = G.g, r = rng(seed), base = hz + 1, P = [[-.5, 0], [-.47, .15], [-.38, .3], [-.3, .26], [-.2, .58], [-.12, .5], [-.03, 1], [.07, .72], [.15, .8], [.26, .44], [.33, .5], [.42, .2], [.5, 0]], i, pts = [], ap;
+    for (i = 0; i < P.length; i++) { var m = i > 0 && i < P.length - 1; pts.push([cx + P[i][0] * w + (m ? (r() - .5) * w * .03 : 0), base - P[i][1] * h * (m ? .92 + r() * .16 : 1)]); }
+    ap = pts[6];
+    g.beginPath(); g.moveTo(pts[0][0], pts[0][1]); for (i = 1; i < pts.length; i++) g.lineTo(pts[i][0], pts[i][1]); g.closePath();
+    g.fillStyle = vgrad(g, base - h, base, [[0, css(mix(fill, snow, .55))], [.5, css(mix(fill, edge, .26))], [1, css(fill)]]); g.fill();
+    g.save(); g.clip();
+    for (i = 0; i < pts.length - 1; i++) {
+      if (i === 5 || i === 6) continue;
+      g.beginPath(); g.moveTo(ap[0], ap[1]); g.lineTo(pts[i][0], pts[i][1]); g.lineTo(pts[i + 1][0], pts[i + 1][1]); g.closePath();
+      g.fillStyle = i < 6 ? css(snow, .08 + (i % 2) * .13) : 'rgba(0,10,30,' + (.16 + (i % 2) * .14) + ')'; g.fill();
+    }
+    g.fillStyle = css(snow, .4); g.fillRect(cx - w / 2, base - 2.4 * D, w, 2.4 * D);
+    g.strokeStyle = css(snow, .28); g.lineWidth = Math.max(1, D); g.beginPath(); g.moveTo(ap[0], ap[1]); g.lineTo(ap[0] - w * .04, base - h * .4); g.moveTo(pts[4][0], pts[4][1]); g.lineTo(pts[4][0] + w * .03, base - h * .25); g.stroke();
+    g.restore();
+    g.beginPath(); g.moveTo(pts[0][0], pts[0][1]); for (i = 1; i < pts.length; i++) g.lineTo(pts[i][0], pts[i][1]); g.closePath(); neon(g, null, edge, 1);
+  }
+  function shelf(G, hFrac, fill, edge, seed) {
+    var g = G.g, r = rng(seed), base = hz + 1, h = hz * hFrac, xs = -10, yy = base - h, i, x;
+    g.beginPath(); g.moveTo(-10, base); g.lineTo(-10, yy);
+    while (xs < W + 10) { xs += (16 + r() * 60) * D; g.lineTo(xs, yy); yy = base - h * (.78 + r() * .42); g.lineTo(xs, yy); }
+    g.lineTo(W + 10, base); g.closePath();
+    g.fillStyle = vgrad(g, base - h * 1.2, base, [[0, css(mix(fill, edge, .32))], [1, css(fill)]]); g.fill();
+    g.save(); g.clip(); g.strokeStyle = css(edge, .2); g.lineWidth = Math.max(1, D);
+    for (i = 0; i < 70; i++) { x = r() * W; g.beginPath(); g.moveTo(x, base - h * (.4 + r() * .8)); g.lineTo(x + (r() - .5) * 5 * D, base - r() * h * .2); g.stroke(); }
+    g.restore(); g.beginPath(); g.moveTo(-10, base - h); xs = -10; r = rng(seed); yy = base - h;
+    while (xs < W + 10) { xs += (16 + r() * 60) * D; g.lineTo(xs, yy); yy = base - h * (.78 + r() * .42); g.lineTo(xs, yy); }
+    neon(g, null, edge, .8, .8);
+  }
+  function floe(G, x, y, w, fill, edge) {
+    var g = G.g, h = w * .09;
+    g.beginPath(); g.moveTo(x - w / 2, y); g.lineTo(x - w * .42, y - h); g.lineTo(x + w * .1, y - h * 1.25); g.lineTo(x + w * .46, y - h * .8); g.lineTo(x + w / 2, y); g.quadraticCurveTo(x, y + h * .6, x - w / 2, y); g.closePath();
+    neon(g, vgrad(g, y - h * 1.3, y + h * .4, [[0, css(mix(fill, [255, 255, 255], .7))], [1, css(mix(fill, edge, .35))]]), edge, .7, .85);
+  }
+  function bearB(B) {                                            // Eisbär, nach rechts schauend
+    B.ell(0, 22, 23, 11).ell(10, 28, 11, 9).tube(20, 29, 29, 28, 10).ell(33, 27.6, 7.4, 5.6).ell(39.6, 25.8, 4.6, 2.8).circ(30, 33.6, 1.7).r(-19, 0, 8, 17).r(-8, 0, 8, 17).r(8, 0, 8, 17).r(17, 0, 8, 17).ell(-15, 1.4, 5.6, 1.8).ell(21, 1.4, 5.6, 1.8).tube(-22, 24, -25, 19, 3);
+  }
+
+  /* ---------- Naturformen neu: Akazien, Giraffen, Kamele ---------- */
+  function acacias(G, fill, edge, seed) {
+    var g = G.g, r = rng(seed), xs = [.05, .22, .8, .93], i, k, x, h, w, by = hz + 1, bl, cx0, cy0, fx;
+    g.lineCap = 'round'; g.lineJoin = 'round';
+    for (i = 0; i < xs.length; i++) {
+      x = W * (xs[i] + (r() - .5) * .03); h = hz * (.17 + r() * .12) * (small ? .85 : 1); w = h * (1.6 + r() * .5) * (small ? .8 : 1); cx0 = x + (r() - .5) * w * .2; cy0 = by - h * .84; fx = x + (cx0 - x) * .3;
+      bl = [[cx0, cy0 + h * .035, w * .5, h * .07], [cx0 - w * .2, cy0 - h * .05, w * .3, h * .072], [cx0 + w * .22, cy0 - h * .04, w * .28, h * .066], [cx0 - w * .02, cy0 - h * .105, w * .24, h * .06], [cx0 + w * .42, cy0 + h * .03, w * .1, h * .04], [cx0 - w * .43, cy0 + h * .03, w * .1, h * .04]];
+      [[edge, h * .06 + 3 * D, .55], [fill, h * .06, 1]].forEach(function (s) {
+        g.strokeStyle = css(s[0], s[2]); g.lineWidth = s[1]; g.beginPath(); g.moveTo(x, by); g.quadraticCurveTo(x - h * .03, by - h * .34, fx, by - h * .56);
+        g.moveTo(fx, by - h * .56); g.quadraticCurveTo(cx0 - w * .12, cy0 + h * .14, cx0 - w * .3, cy0 + h * .05); g.moveTo(fx, by - h * .56); g.quadraticCurveTo(cx0 + w * .08, cy0 + h * .12, cx0 + w * .3, cy0 + h * .05); g.moveTo(fx, by - h * .56); g.lineTo(cx0, cy0 + h * .03); g.stroke();
+      });
+      for (k = 0; k < bl.length; k++) { g.beginPath(); g.ellipse(bl[k][0], bl[k][1], bl[k][2], bl[k][3], 0, 0, 6.2832); g.strokeStyle = css(edge, .22); g.lineWidth = 6 * D; g.stroke(); g.strokeStyle = css(edge, .95); g.lineWidth = 1.4 * D; g.stroke(); }
+      g.fillStyle = css(fill); for (k = 0; k < bl.length; k++) { g.beginPath(); g.ellipse(bl[k][0], bl[k][1], bl[k][2], bl[k][3], 0, 0, 6.2832); g.fill(); }
+    }
+  }
+  function giraffe(B) {
+    B.ell(0, 52, 19, 8.2).p([8, 55, 21, 55, 35, 91, 28.6, 94]).ell(34, 95.6, 8, 3.6).p([38, 94.6, 45, 93.6, 45, 96.6, 38, 98.4]).tube(31, 98.6, 30.6, 104.6, 1.7).tube(35, 98.6, 35.6, 104.6, 1.7).circ(30.6, 105.6, 1.3).circ(35.6, 105.6, 1.3).tube(27, 97.6, 24.6, 100, 1.6)
+      .tube(-14.6, 44, -14.2, 0, 3).tube(-8.2, 44, -8.6, 0, 3).tube(10.2, 44, 10.8, 0, 3).tube(16.6, 44, 17.4, 0, 3).tube(-19, 56, -23, 38, 1.3).ell(-23.4, 36.4, 2.2, 3);
+    B.flr(-11, 48, 5, 6).flr(-1, 50, 5, 6).flr(7, 48, 5, 6).flr(13, 38, 3, 8);
+  }
+  function camel(B) {                                            // Dromedar (Seitenansicht, nach rechts): grosser Körper, Höcker, kräftiger Hals, kurze Beine
+    var i, lx = [-20, -13, 14, 21];
+    for (i = 0; i < 4; i++) B.tube(lx[i], 34, lx[i] + .5, 0, 3.6).ell(lx[i] + .5, .9, 3.2, 1.3);
+    B.ell(0, 42, 26, 12).ell(-6, 56, 9, 10.4).p([10, 50, 22, 46, 30, 56, 34, 66, 40, 72, 38, 76, 32, 76.4, 26, 70, 20, 62, 14, 56]).ell(43.4, 73.4, 6, 3.1).p([46.4, 73.8, 52.8, 71, 53.2, 74, 46.8, 76]).tube(-26, 44, -29, 29, 1.7);
+    B.flr(-14, 51, 18, 4);
+  }
+  giraffe.union = 1; camel.union = 1; bearB.union = 1;
+  function caravan(G, fill, edge, x0, n, s) {
+    for (var i = 0; i < n; i++) lmDrawAt(G, x0 + i * s * 1.12, hz + 1 + (3 + i * 3) * D, s * 1.05, camel, { fill: fill, edge: edge, lw: .75 });
+    G.g.strokeStyle = css(edge, .5); G.g.lineWidth = Math.max(1, D); G.g.beginPath();
+    for (i = 0; i < n - 1; i++) { G.g.moveTo(x0 + i * s * 1.12 + s * .5, hz + 1 - s * .74); G.g.lineTo(x0 + (i + 1) * s * 1.12 - s * .2, hz + 1 - s * .48); }
+    G.g.stroke();
+  }
+
+  /* ---------- Amazonas: Regenwald ---------- */
+  function blobs(G, list, fill, edge, lw) {                      // Kronen als Vereinigung: erst alle Ränder, dann alle Füllungen – nur der äussere Rand leuchtet
+    var g = G.g, i, c;
+    g.lineJoin = 'round';
+    for (i = 0; i < list.length; i++) { c = list[i]; g.beginPath(); g.ellipse(c[0], c[1], c[2], c[3], 0, 0, 6.2832); g.strokeStyle = css(edge, .2); g.lineWidth = 6 * D * lw; g.stroke(); g.strokeStyle = css(edge, .9); g.lineWidth = 1.4 * D * lw; g.stroke(); }
+    g.fillStyle = fill;
+    for (i = 0; i < list.length; i++) { c = list[i]; g.beginPath(); g.ellipse(c[0], c[1], c[2], c[3], 0, 0, 6.2832); g.fill(); }
+  }
+  function canopy(G, top, rr, seed, base, edge, lw) {            // Kronendach am Horizont: viele runde Kronen, Oberkante wellig
+    var g = G.g, r = rng(seed), list = [], x = -rr * .5, k = 6.2832 * 3.2 / W, p = r() * 6.28, hi, rx, ry, j, f;
+    f = vgrad(g, hz - top * 1.1, hz + 2, [[0, css(mix(base, edge, .16))], [.5, css(base)], [1, css(mix(base, [0, 0, 0], .45))]]);
+    while (x < W + rr) {
+      rx = rr * (.75 + r() * .6); ry = rx * (.7 + r() * .2); hi = top * (.5 + .32 * (.5 + .5 * Math.sin(x * k + p)) + .18 * r());
+      list.push([x, hz - hi + ry, rx, ry]);
+      if (r() < .6) { rx *= .55; ry = rx * .8; list.push([x + (r() - .5) * rr, hz - hi - ry * .35 + ry * .4, rx, ry]); }
+      x += rr * (.78 + r() * .5);
+    }
+    blobs(G, list, f, edge, lw);
+    g.fillStyle = f; g.fillRect(-2, hz - top * .42, W + 4, top * .42 + 2);
+  }
+  function kapok(G, x, h, fill, edge, lw) {                      // Urwaldriese: Stamm mit Wurzelanläufen und breiter, wolkig gewölbter Krone
+    var g = G.g, w = h * .05, by = hz + 1, ty = by - h * .6;
+    g.beginPath(); g.moveTo(x - w * 2.8, by); g.quadraticCurveTo(x - w * .7, by - h * .05, x - w * .62, by - h * .2); g.lineTo(x - w * .44, ty); g.lineTo(x + w * .44, ty); g.lineTo(x + w * .62, by - h * .2); g.quadraticCurveTo(x + w * .7, by - h * .05, x + w * 2.8, by); g.closePath();
+    neon(g, css(fill), edge, lw);
+    blobs(G, [[x, ty - h * .06, h * .3, h * .13], [x - h * .22, ty - h * .02, h * .19, h * .1], [x + h * .23, ty - h * .015, h * .19, h * .1], [x - h * .1, ty - h * .16, h * .19, h * .09], [x + h * .1, ty - h * .17, h * .18, h * .085], [x + h * .31, ty + h * .02, h * .1, h * .06], [x - h * .32, ty + h * .02, h * .1, h * .06], [x, ty - h * .22, h * .1, h * .06]], css(fill), edge, lw);
+    g.strokeStyle = css(edge, .35); g.lineWidth = Math.max(1, D); g.beginPath();
+    g.moveTo(x - h * .2, ty + h * .02); g.quadraticCurveTo(x - h * .22, ty + h * .12, x - h * .19, ty + h * .2); g.moveTo(x + h * .02, ty + h * .035); g.quadraticCurveTo(x + h * .05, ty + h * .1, x, ty + h * .16); g.moveTo(x + h * .21, ty + h * .02); g.quadraticCurveTo(x + h * .24, ty + h * .12, x + h * .2, ty + h * .19); g.stroke();
+  }
+  function frond(G, x, y, len, ang, wid, fill, edge, lw) {       // grosses Urwaldblatt mit Mittelrippe und Seitenadern
+    var g = G.g, ca = Math.cos(ang), sa = Math.sin(ang), tx = x + ca * len, ty = y + sa * len + len * .18, mx = x + ca * len * .52, my = y + sa * len * .52 - len * .05, nx = -sa, ny = ca, i, t, px, py;
+    g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(mx + nx * wid, my + ny * wid, tx, ty); g.quadraticCurveTo(mx - nx * wid * .7, my - ny * wid * .7, x, y); g.closePath();
+    neon(g, css(fill), edge, lw);
+    g.strokeStyle = css(edge, .55); g.lineWidth = Math.max(1, D * lw); g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(mx, my, tx, ty); g.stroke();
+    g.strokeStyle = css(edge, .3); g.beginPath();
+    for (i = 1; i < 7; i++) { t = i / 7; px = (1 - t) * (1 - t) * x + 2 * (1 - t) * t * mx + t * t * tx; py = (1 - t) * (1 - t) * y + 2 * (1 - t) * t * my + t * t * ty; g.moveTo(px, py); g.lineTo(px + nx * wid * .55 * Math.sin(3.1416 * t) + ca * len * .06, py + ny * wid * .55 * Math.sin(3.1416 * t) + sa * len * .06); g.moveTo(px, py); g.lineTo(px - nx * wid * .4 * Math.sin(3.1416 * t) + ca * len * .06, py - ny * wid * .4 * Math.sin(3.1416 * t) + sa * len * .06); }
+    g.stroke();
+  }
+  function vines(G, xs, len, col, edge, seed) {                  // Lianen, die von oben herabhängen
+    var g = G.g, r = rng(seed), i, x, l, s;
+    g.lineCap = 'round';
+    for (i = 0; i < xs.length; i++) {
+      x = W * xs[i]; l = len * (.55 + r() * .6); s = (r() - .5) * 16 * D;
+      g.beginPath(); g.moveTo(x, -4); g.bezierCurveTo(x + s, l * .3, x - s, l * .65, x + s * .5, l);
+      g.strokeStyle = css(edge, .22); g.lineWidth = 4.5 * D; g.stroke(); g.strokeStyle = css(col); g.lineWidth = 2.2 * D; g.stroke();
+      g.fillStyle = css(col); g.beginPath(); g.ellipse(x + s * .5, l + 3 * D, 3 * D, 5.5 * D, 0, 0, 6.2832); g.fill();
+    }
+  }
+  function amazon(G, part) {
+    var g = G.g, T = G.T, k = small ? .8 : 1, i, xs, f;
+    if (part === 0) {
+      moon(G, W * (small ? .7 : .66), hz * .3, hz * (small ? .1 : .11), [236, 255, 196], true);
+      birds(G, W * .3, hz * .36, 5, 7 * D, G.seed + 9, T.e2);
+      canopy(G, hz * .17, W * (small ? .06 : .028), G.seed + 1, mix(T.f1, T.glow, .1), mix(T.e1, T.glow, .3), .6);
+      xs = small ? [.08, .34, .62, .9] : [.05, .2, .38, .55, .72, .88];
+      for (i = 0; i < xs.length; i++) kapok(G, W * (xs[i] + (i % 2 ? .015 : -.01)), hz * (.26 + ((i * 53) % 5) * .035), mix(T.f1, T.glow, .22), mix(T.e1, T.glow, .5), .5);
+      canopy(G, hz * .13, W * (small ? .055 : .025), G.seed + 3, mix(T.f1, T.glow, .06), mix(T.e1, T.glow, .3), .6);
+    } else if (part === 2) {
+      xs = small ? [.2, .58, .84] : [.14, .31, .5, .69, .87];
+      for (i = 0; i < xs.length; i++) kapok(G, W * (xs[i] + (i % 2 ? .02 : -.015)), hz * (.52 + ((i * 37) % 5) * .07), mix(T.f1, T.f2, .55), T.e1, .7);
+      canopy(G, hz * .105, W * (small ? .05 : .022), G.seed + 2, T.f2, T.e1, .8);
+      f = g.createLinearGradient(0, hz * .52, 0, hz); f.addColorStop(0, 'rgba(216,255,154,0)'); f.addColorStop(.8, css(T.hg, .2)); f.addColorStop(1, css(T.hg, .05)); g.fillStyle = f; g.fillRect(0, hz * .52, W, hz * .48);
+    } else {
+      ridge(G, hz * .03, 3, T.f2, T.e1, 1, G.seed + 6, 2);
+      vines(G, small ? [.05, .13, .92] : [.04, .09, .15, .86, .92, .97], hz * .55, T.f2, T.e1, G.seed + 8);
+      xs = [[.0, -1.12, 1], [.015, -.82, .8], [.04, -1.38, .75], [.1, -.6, .55]];
+      for (i = 0; i < xs.length; i++) { frond(G, W * xs[i][0], hz + 22 * D, hz * .5 * xs[i][2] * k, xs[i][1], hz * .11 * xs[i][2] * k, T.f2, T.e2, .9); frond(G, W * (1 - xs[i][0]), hz + 22 * D, hz * .5 * xs[i][2] * k, Math.PI - xs[i][1], -hz * .11 * xs[i][2] * k, T.f2, T.e2, .9); }
+    }
+  }
 
   /* ---------- Farbwelten (aus Farbtönen berechnet) ---------- */
   function hmix(a, b, t) { var d = ((b - a + 540) % 360) - 180; return a + d * t; }
@@ -929,88 +1456,88 @@
   // Q(de, en, Wahrzeichen | alte Welt, Palette, { Gelände, Skyline [Höhe, Stil], Vordergrund, Teilchen, Himmelskörper, Wasser, Nordlicht, Farbverschiebung })
   var PLACES = [];
   function Q(de, en, lm, pal, o) { var p = o || {}; p.de = de; p.en = en; p.lm = lm; p.pal = pal; PLACES.push(p); }
-  Q('Bern', 'Bern', 'bern', 'twilight', { ter: 'alps', sk: [.07], nr: 'rows', pt: 'snow', body: 'moon' });
+  Q('Bern', 'Bern', 'bern', 'twilight', { ter: 'alps', sk: [.07], nr: 'low', pt: 'snow', body: 'moon' });
   Q('Vaduz', 'Vaduz', 'vaduz', 'ember', { ter: 'mount', nr: 'pines', body: 'sun' });
   Q('Zermatt', 'Zermatt', 3);
-  Q('Wien', 'Vienna', 'wien', 'rose', { ter: 'hills', sk: [.1, 'spire'], nr: 'rows', pt: 'sparkle', body: 'moon' });
-  Q('Prag', 'Prague', 'prag', 'gold', { ter: 'hills2', sk: [.12], nr: 'rows', body: 'sun' });
+  Q('Wien', 'Vienna', 'wien', 'rose', { ter: 'hills', sk: [.1, 'spire'], nr: 'low', pt: 'sparkle', body: 'moon' });
+  Q('Prag', 'Prague', 'prag', 'gold', { ter: 'hills2', sk: [.12], nr: 'low', body: 'sun' });
   Q('Berlin', 'Berlin', 'berlin', 'cobalt', { ter: 'far', sk: [.14, 'tier'], nr: 'city', body: 'moon' });
   Q('Warschau', 'Warsaw', 'warschau', 'crimson', { ter: 'far', sk: [.14, 'tier'], nr: 'low', body: 'sun' });
   Q('Amsterdam', 'Amsterdam', 'amsterdam', 'teal', { ter: 'far', sk: [.08], nr: 'boats', pt: 'sparkle', body: 'moon', water: 1 });
-  Q('Brüssel', 'Brussels', 'brussels', 'violet', { ter: 'hills', sk: [.1, 'spire'], nr: 'rows', body: 'sun' });
-  Q('Luxemburg', 'Luxembourg', 'luxemburg', 'amber', { ter: 'hills2', sk: [.08], nr: 'pines', pt: 'firefly', body: 'moon' });
+  Q('Brüssel', 'Brussels', 'brussels', 'violet', { ter: 'hills', sk: [.1, 'spire'], nr: 'low', body: 'sun' });
+  Q('Luxemburg', 'Luxembourg', 'luxemburg', 'amber', { ter: 'hills2', sk: [.08], nr: 'pines', pt: 'firefly', body: 'moon' , wf: .38});
   Q('Paris', 'Paris', 4);
   Q('London', 'London', 'london', 'steel', { ter: 'far', sk: [.16, 'tier'], nr: 'city', pt: 'sparkle', body: 'moon' });
   Q('Dublin', 'Dublin', 'dublin', 'lime', { ter: 'hills2', sk: [.08], nr: 'hills', pt: 'firefly', body: 'sun' });
-  Q('Reykjavik', 'Reykjavik', 'reykjavik', 'mint', { ter: 'mount', nr: 'hills', pt: 'snow', au: 1 });
+  Q('Reykjavik', 'Reykjavik', 'reykjavik', 'mint', { ter: 'mount', nr: 'hills', pt: 'snow', au: 1 , wf: .34});
   Q('Arktis', 'Arctic', 7);
-  Q('Oslo', 'Oslo', 'oslo', 'indigo', { ter: 'mount', sk: [.06], nr: 'pines', pt: 'snow', body: 'moon', water: 1 });
+  Q('Oslo', 'Oslo', 'oslo', 'indigo', { ter: 'mount', sk: [.06], nr: 'pines', pt: 'snow', body: 'moon', water: 1 , sz: 1.455});
   Q('Stockholm', 'Stockholm', 'stockholm', 'coral', { ter: 'far', sk: [.08], nr: 'boats', pt: 'sparkle', body: 'sun', water: 1 });
-  Q('Kopenhagen', 'Copenhagen', 'kopenhagen', 'azure', { ter: 'far', sk: [.08, 'spire'], nr: 'boats', pt: 'sparkle', body: 'moon', water: 1, dh: -8 });
-  Q('Helsinki', 'Helsinki', 'helsinki', 'sakura', { ter: 'far', sk: [.06], nr: 'pines', pt: 'snow', au: 1 });
-  Q('Moskau', 'Moscow', 'moskau', 'lava', { ter: 'far', sk: [.1, 'spire'], nr: 'rows', pt: 'snow', body: 'moon' });
-  Q('Tallinn', 'Tallinn', 'tallinn', 'cobalt', { ter: 'far', sk: [.06, 'spire'], nr: 'rows', pt: 'snow', body: 'sun', dh: -20 });
-  Q('Riga', 'Riga', 'riga', 'sunrise', { ter: 'far', sk: [.1, 'spire'], nr: 'rows', pt: 'petal', body: 'moon' });
-  Q('Vilnius', 'Vilnius', 'vilnius', 'neon', { ter: 'hills2', sk: [.08, 'spire'], nr: 'rows', body: 'sun' });
+  Q('Kopenhagen', 'Copenhagen', 'kopenhagen', 'azure', { ter: 'far', sk: [.08, 'spire'], nr: 'boats', pt: 'sparkle', body: 'moon', water: 1, dh: -8 , wf: .38});
+  Q('Helsinki', 'Helsinki', 'helsinki', 'sakura', { ter: 'far', sk: [.06], nr: 'pines', pt: 'snow', au: 1 , sz: 1.35, wf: .4});
+  Q('Moskau', 'Moscow', 'moskau', 'lava', { ter: 'far', sk: [.1, 'spire'], nr: 'low', pt: 'snow', body: 'moon' });
+  Q('Tallinn', 'Tallinn', 'tallinn', 'cobalt', { ter: 'far', sk: [.06, 'spire'], nr: 'low', pt: 'snow', body: 'sun', dh: -20 });
+  Q('Riga', 'Riga', 'riga', 'sunrise', { ter: 'far', sk: [.1, 'spire'], nr: 'low', pt: 'petal', body: 'moon' });
+  Q('Vilnius', 'Vilnius', 'vilnius', 'neon', { ter: 'hills2', sk: [.08, 'spire'], nr: 'low', body: 'sun' , sz: 1.45});
   Q('Kiew', 'Kyiv', 'kiew', 'ukr', { ter: 'hills', sk: [.12], nr: 'hills', body: 'sun' });
-  Q('Bratislava', 'Bratislava', 'bratislava', 'aqua', { ter: 'hills2', sk: [.1], nr: 'rows', pt: 'sparkle', body: 'moon', water: 1 });
-  Q('Budapest', 'Budapest', 'budapest', 'rose', { ter: 'hills', sk: [.12, 'spire'], nr: 'rows', body: 'sun', water: 1, dh: 14 });
-  Q('Ljubljana', 'Ljubljana', 'ljubljana', 'ice', { ter: 'alps', nr: 'rows', pt: 'firefly', body: 'moon' });
-  Q('Zagreb', 'Zagreb', 'zagreb', 'twilight', { ter: 'hills2', sk: [.09], nr: 'rows', body: 'sun', dh: 24 });
+  Q('Bratislava', 'Bratislava', 'bratislava', 'aqua', { ter: 'hills2', sk: [.1], nr: 'low', pt: 'sparkle', body: 'moon', water: 1 });
+  Q('Budapest', 'Budapest', 'budapest', 'rose', { ter: 'hills', sk: [.12, 'spire'], nr: 'low', body: 'sun', water: 1, dh: 14 });
+  Q('Ljubljana', 'Ljubljana', 'ljubljana', 'ice', { ter: 'alps', nr: 'low', pt: 'firefly', body: 'moon' , sz: 1.35, wf: .42});
+  Q('Zagreb', 'Zagreb', 'zagreb', 'twilight', { ter: 'hills2', sk: [.09], nr: 'low', body: 'sun', dh: 24 });
   Q('Venedig', 'Venice', 'venedig', 'rose', { ter: 'far', nr: 'gondolas', pt: 'sparkle', body: 'moon', water: 1, dh: -30 });
   Q('Rom', 'Rome', 'rom', 'amber', { ter: 'hills', sk: [.08], nr: 'pines', body: 'sun' });
   Q('Valletta', 'Valletta', 'valletta', 'cobalt', { ter: 'far', sk: [.06], nr: 'boats', pt: 'sparkle', body: 'moon', water: 1, dh: 20 });
   Q('Madrid', 'Madrid', 'madrid', 'ember', { ter: 'far', sk: [.12], nr: 'city', body: 'sun', dh: -16 });
-  Q('Lissabon', 'Lisbon', 'lissabon', 'azure', { ter: 'hills2', sk: [.08], nr: 'boats', pt: 'sparkle', body: 'sun', water: 1, dh: -10 });
+  Q('Lissabon', 'Lisbon', 'lissabon', 'azure', { ter: 'hills2', sk: [.08], nr: 'boats', pt: 'sparkle', body: 'sun', water: 1, dh: -10 , sz: 1.35, wf: .4});
   Q('Rabat', 'Rabat', 'rabat', 'coral', { ter: 'dunes', sk: [.05], nr: 'palms2', body: 'moon' });
-  Q('Algier', 'Algiers', 'algier', 'steel', { ter: 'hills2', sk: [.1], nr: 'palms2', pt: 'sparkle', body: 'sun', water: 1, dh: -20 });
+  Q('Algier', 'Algiers', 'algier', 'steel', { ter: 'hills2', sk: [.1], nr: 'palms2', pt: 'sparkle', body: 'sun', water: 1, dh: -20 , wf: .3});
   Q('Tunis', 'Tunis', 'tunis', 'crimson', { ter: 'dunes', sk: [.05], nr: 'palms2', body: 'moon', dh: 18 });
   Q('Sahara', 'Sahara', 'sahara', 'amber', { ter: 'dunes', nr: 'caravan', body: 'moon', sf: 1.2, dh: -12 });
   Q('Kairo', 'Cairo', 1);
   Q('Athen', 'Athens', 'athen', 'sunrise', { ter: 'hills', sk: [.1], nr: 'low', pt: 'sparkle', body: 'sun', dh: -20 });
-  Q('Santorin', 'Santorini', 'santorin', 'aqua', { ter: 'far', nr: 'boats', pt: 'sparkle', body: 'sun', water: 1 });
-  Q('Istanbul', 'Istanbul', 'istanbul', 'violet', { ter: 'hills', sk: [.1, 'spire'], nr: 'boats', pt: 'sparkle', body: 'moon', water: 1, dh: 24 });
+  Q('Santorin', 'Santorini', 'santorin', 'aqua', { ter: 'far', nr: 'boats', pt: 'sparkle', body: 'sun', water: 1 , sz: 1.35, wf: .4});
+  Q('Istanbul', 'Istanbul', 'istanbul', 'violet', { ter: 'hills', sk: [.1, 'spire'], nr: 'boats', pt: 'sparkle', body: 'moon', water: 1, dh: 24 , wf: .4});
   Q('Ankara', 'Ankara', 'ankara', 'ember', { ter: 'hills2', sk: [.1], nr: 'low', body: 'sun', dh: 24 });
-  Q('Sofia', 'Sofia', 'sofia', 'indigo', { ter: 'mount', sk: [.08], nr: 'rows', pt: 'firefly', body: 'moon', dh: 20 });
+  Q('Sofia', 'Sofia', 'sofia', 'indigo', { ter: 'mount', sk: [.08], nr: 'low', pt: 'firefly', body: 'moon', dh: 20 });
   Q('Bukarest', 'Bucharest', 'bukarest', 'twilight', { ter: 'far', sk: [.14, 'tier'], nr: 'city', body: 'sun', dh: -26 });
   Q('Belgrad', 'Belgrade', 'belgrad', 'gold', { ter: 'far', sk: [.1], nr: 'boats', body: 'moon', water: 1, dh: -16 });
-  Q('Sarajevo', 'Sarajevo', 'sarajevo', 'ice', { ter: 'mount', nr: 'rows', body: 'sun' });
+  Q('Sarajevo', 'Sarajevo', 'sarajevo', 'ice', { ter: 'mount', nr: 'low', body: 'sun' , sz: 1.5, wf: .4});
   Q('Podgorica', 'Podgorica', 'podgorica', 'rose', { ter: 'mount', sk: [.06], nr: 'low', pt: 'firefly', body: 'moon', dh: 36 });
-  Q('Tirana', 'Tirana', 'tirana', 'crimson', { ter: 'mount', sk: [.08], nr: 'rows', body: 'sun', dh: -14 });
-  Q('Skopje', 'Skopje', 'skopje', 'cobalt', { ter: 'mount', sk: [.08], nr: 'rows', body: 'moon', dh: -22 });
+  Q('Tirana', 'Tirana', 'tirana', 'crimson', { ter: 'mount', sk: [.08], nr: 'low', body: 'sun', dh: -14 });
+  Q('Skopje', 'Skopje', 'skopje', 'cobalt', { ter: 'mount', sk: [.08], nr: 'low', body: 'moon', dh: -22 , wf: .4});
   Q('Pristina', 'Pristina', 'pristina', 'sakura', { ter: 'mount', sk: [.08], nr: 'rows', pt: 'petal', body: 'sun', dh: 24 });
   Q('Riad', 'Riyadh', 'riad', 'dune', { ter: 'dunes', sk: [.14, 'tier'], nr: 'caravan', body: 'moon', dh: 18 });
   Q('Abu Dhabi', 'Abu Dhabi', 'abudhabi', 'azure', { ter: 'dunes', sk: [.12, 'spire'], nr: 'palms2', pt: 'sparkle', body: 'sun', water: 1 });
   Q('Dubai', 'Dubai', 5);
   Q('Islamabad', 'Islamabad', 'islamabad', 'sunrise', { ter: 'mount', sk: [.06], nr: 'pines', body: 'moon', dh: 26 });
   Q('Neu-Delhi', 'New Delhi', 'delhi', 'violet', { ter: 'far', sk: [.08], nr: 'low', pt: 'petal', body: 'sun', dh: -24 });
-  Q('Himalaya', 'Himalayas', 'himalaya', 'ice', { ter: 'alps', nr: 'pines', pt: 'snow', body: 'moon', dh: 18 });
-  Q('Dhaka', 'Dhaka', 'dhaka', 'lava', { ter: 'far', sk: [.1], nr: 'boats', pt: 'firefly', body: 'sun', water: 1, dh: 20 });
-  Q('Colombo', 'Colombo', 'colombo', 'cobalt', { ter: 'far', sk: [.1, 'tier'], nr: 'palms2', pt: 'sparkle', body: 'moon', water: 1, dh: 8 });
+  Q('Himalaya', 'Himalayas', 'himalaya', 'ice', { ter: 'alps', nr: 'pines', pt: 'snow', body: 'moon', dh: 18 , wf: .4});
+  Q('Dhaka', 'Dhaka', 'dhaka', 'lava', { ter: 'far', sk: [.1], nr: 'boats', pt: 'firefly', body: 'sun', water: 1, dh: 20 , wf: .38});
+  Q('Colombo', 'Colombo', 'colombo', 'cobalt', { ter: 'far', sk: [.1, 'tier'], nr: 'palms2', pt: 'sparkle', body: 'moon', water: 1, dh: 8 , wf: .3});
   Q('Bangkok', 'Bangkok', 'bangkok', 'amber', { ter: 'far', sk: [.12, 'spire'], nr: 'boats', pt: 'firefly', body: 'sun', water: 1, dh: 22 });
   Q('Angkor Wat', 'Angkor Wat', 'angkor', 'jungle', { ter: 'hills', nr: 'palms2', pt: 'firefly', body: 'moon', water: 1, dh: 20 });
-  Q('Hanoi', 'Hanoi', 'hanoi', 'rose', { ter: 'far', sk: [.06], nr: 'palms2', pt: 'petal', body: 'sun', water: 1, dh: -26 });
+  Q('Hanoi', 'Hanoi', 'hanoi', 'rose', { ter: 'far', sk: [.06], nr: 'palms2', pt: 'petal', body: 'sun', water: 1, dh: -26 , sz: 1.6, wf: .34});
   Q('Kuala Lumpur', 'Kuala Lumpur', 'kualalumpur', 'steel', { ter: 'hills', sk: [.14, 'tier'], nr: 'palms2', pt: 'firefly', body: 'moon', dh: 22 });
   Q('Singapur', 'Singapore', 'singapur', 'twilight', { ter: 'far', sk: [.12, 'tier'], nr: 'palms2', pt: 'sparkle', body: 'sun', water: 1, dh: 28 });
-  Q('Jakarta', 'Jakarta', 'jakarta', 'ember', { ter: 'hills', sk: [.14, 'tier'], nr: 'palms2', body: 'sun', dh: -30 });
+  Q('Jakarta', 'Jakarta', 'jakarta', 'ember', { ter: 'hills', sk: [.14, 'tier'], nr: 'palms2', body: 'sun', dh: -30 , wf: .3});
   Q('Manila', 'Manila', 'manila', 'teal', { ter: 'far', sk: [.1], nr: 'boats', pt: 'sparkle', body: 'moon', water: 1, dh: 30 });
   Q('Hongkong', 'Hong Kong', 'hongkong', 'neon', { ter: 'hills2', sk: [.24, 'tier'], nr: 'boats', body: 'sun', water: 1, dh: -18 });
   Q('Taipeh', 'Taipei', 'taipeh', 'cobalt', { ter: 'mount', sk: [.1], nr: 'city', pt: 'petal', body: 'moon', dh: 30 });
-  Q('Seoul', 'Seoul', 'seoul', 'sakura', { ter: 'mount', sk: [.12], nr: 'rows', pt: 'petal', body: 'sun', dh: -16 });
+  Q('Seoul', 'Seoul', 'seoul', 'sakura', { ter: 'mount', sk: [.12], nr: 'rows', pt: 'petal', body: 'sun', dh: -16 , wf: .4});
   Q('Tokio', 'Tokyo', 2);
   Q('Sydney', 'Sydney', 'sydney', 'azure', { ter: 'far', sk: [.1, 'tier'], nr: 'boats', pt: 'sparkle', body: 'sun', water: 1, dh: -24 });
   Q('Canberra', 'Canberra', 'canberra', 'indigo', { ter: 'hills2', nr: 'hills', pt: 'firefly', body: 'moon', dh: -20 });
-  Q('Wellington', 'Wellington', 'wellington', 'teal', { ter: 'mount', sk: [.05], nr: 'boats', pt: 'sparkle', body: 'sun', water: 1, dh: 10 });
+  Q('Wellington', 'Wellington', 'wellington', 'teal', { ter: 'mount', sk: [.05], nr: 'boats', pt: 'sparkle', body: 'sun', water: 1, dh: 10 , wf: .4});
   Q('Accra', 'Accra', 'accra', 'sunrise', { ter: 'far', sk: [.08], nr: 'palms2', body: 'moon', dh: -28 });
   Q('Abuja', 'Abuja', 'abuja', 'amber', { ter: 'hills', sk: [.08], nr: 'acacia', pt: 'firefly', body: 'sun', dh: -22 });
   Q('Nairobi', 'Nairobi', 'nairobi', 'ember', { ter: 'far', sk: [.12, 'tier'], nr: 'giraffes', body: 'moon', dh: 30 });
-  Q('Kilimandscharo', 'Kilimanjaro', 'kilimandscharo', 'twilight', { ter: 'far', nr: 'acacia', body: 'sun', sf: 1, dh: -34 });
-  Q('Kapstadt', 'Cape Town', 'kapstadt', 'coral', { ter: 'far', sk: [.08], nr: 'boats', pt: 'sparkle', body: 'moon', water: 1, dh: -22 });
+  Q('Kilimandscharo', 'Kilimanjaro', 'kilimandscharo', 'twilight', { ter: 'far', nr: 'acacia', body: 'sun', sf: 1, dh: -34 , sz: 1.6, wf: .5});
+  Q('Kapstadt', 'Cape Town', 'kapstadt', 'coral', { ter: 'far', sk: [.08], nr: 'boats', pt: 'sparkle', body: 'moon', water: 1, dh: -22 , wf: .56});
   Q('Washington', 'Washington', 'washington', 'steel', { ter: 'far', sk: [.06], nr: 'low', pt: 'sparkle', body: 'moon', dh: -10 });
   Q('New York', 'New York', 9);
   Q('Grand Canyon', 'Grand Canyon', 'grandcanyon', 'lava', { ter: 'dunes', nr: 'cacti', body: 'sun', dh: 24 });
-  Q('Ottawa', 'Ottawa', 'ottawa', 'cobalt', { ter: 'far', sk: [.08, 'spire'], nr: 'pines', pt: 'snow', body: 'moon', dh: 10 });
-  Q('Mexiko-Stadt', 'Mexico City', 'mexiko', 'crimson', { ter: 'mount', sk: [.12], nr: 'cacti', body: 'sun', dh: 26 });
+  Q('Ottawa', 'Ottawa', 'ottawa', 'cobalt', { ter: 'far', sk: [.08, 'spire'], nr: 'pines', pt: 'snow', body: 'moon', dh: 10 , wf: .4});
+  Q('Mexiko-Stadt', 'Mexico City', 'mexiko', 'crimson', { ter: 'mount', sk: [.12], nr: 'cacti', body: 'sun', dh: 26 , wf: .34});
   Q('Kingston', 'Kingston', 'kingston', 'azure', { ter: 'mount', nr: 'palms2', pt: 'sparkle', body: 'moon', water: 1, dh: 8 });
   Q('Santo Domingo', 'Santo Domingo', 'santodomingo', 'coral', { ter: 'far', sk: [.06], nr: 'palms2', body: 'sun', water: 1, dh: 30 });
   Q('San José', 'San José', 'sanjose', 'violet', { ter: 'mount', sk: [.06], nr: 'palms2', pt: 'firefly', body: 'moon', dh: 14 });
@@ -1026,22 +1553,26 @@
   Q('Montevideo', 'Montevideo', 'montevideo', 'azure', { ter: 'far', sk: [.08], nr: 'boats', pt: 'sparkle', body: 'moon', water: 1, dh: -16 });
   Q('Asunción', 'Asunción', 'asuncion', 'gold', { ter: 'far', sk: [.08], nr: 'palms2', pt: 'firefly', body: 'sun', water: 1, dh: -10 });
   Q('Brasília', 'Brasília', 'brasilia', 'indigo', { ter: 'far', sk: [.06, 'tier'], nr: 'low', pt: 'firefly', body: 'moon', dh: 26 });
-  Q('Rio', 'Rio', 'rio', 'coral', { ter: 'mount', sk: [.08], nr: 'palms2', pt: 'sparkle', body: 'sun', water: 1, dh: 28 });
+  Q('Rio', 'Rio', 'rio', 'coral', { ter: 'mount', sk: [.08], nr: 'palms2', pt: 'sparkle', body: 'sun', water: 1, dh: 28 , wf: .38});
   Q('Feuerwelt', 'Fire world', 8);
 
   /* ---------- Bauen der Welten ---------- */
   function defOx(k) { return (k % 2 ? 1 : -1) * (.07 + ((k * 7) % 4) * .012); }
-  function placeFar(G, P, k) {
-    var T = G.T, r = rng(k * 77 + 3), ox = P.ox !== undefined ? P.ox : defOx(k), b = P.body === undefined ? ['sun', 'moon', 'moon'][k % 3] : P.body, bx = vx - Math.sign(ox) * W * (.2 + r() * .07);
+  function placeBody(G, P, k) {
+    var T = G.T, r = rng(k * 77 + 3), ox = P.ox !== undefined ? P.ox : defOx(k), b = P.body === undefined ? ['sun', 'moon', 'moon'][k % 3] : P.body, bx = vx - Math.sign(ox) * W * (.2 + r() * .07), by, br;
     if (P.au) aurora(G, T.e1, T.e2, G.seed + 1);
-    if (b === 'sun') sun(G, bx, hz * .97, hz * (.2 + r() * .08), T.x[0], T.x[1], true);
-    else if (b === 'moon') moon(G, bx, hz * (.24 + r() * .12), hz * (.06 + r() * .025), T.x[2], k % 2 === 0);
-    if (P.ter) terrain(G, P.ter, G.seed);
-    if (P.sk) city(G, P.sk[0], T.f1, T.e2, G.seed + 3, .8, P.sk[1]);
+    if (b === 'sun') { br = hz * (.2 + r() * .08); by = hz * .97; sun(G, bx, by, br, T.x[0], T.x[1], true); }
+    else if (b === 'moon') { br = hz * (.06 + r() * .025); by = hz * (.24 + r() * .12); moon(G, bx, by, br, T.x[2], k % 2 === 0); }
+    if (b && k % 4 === 1) birds(G, bx + W * .06, (by || hz * .3) - br * 1.6, 7, hz * .02, G.seed + 21, mix(T.f2, T.e1, .15));
   }
+  function placeTerrain(G, P) { if (P.ter) terrain(G, P.ter, G.seed); }
+  function placeCity(G, P) { if (P.sk) city(G, P.sk[0], T_f1(G), G.T.e2, G.seed + 3, .8, P.sk[1]); }
+  function T_f1(G) { return G.T.f1; }
   function placeLm(G, P, k) {
-    var ox = P.ox !== undefined ? P.ox : defOx(k);
-    lmDraw(G, vx + W * ox, 0, LM[P.lm], { fit: small ? .62 : .72, wf: small ? .52 : .32, sz: P.sz || 1 });
+    var ox = P.ox !== undefined ? P.ox : defOx(k), res, bs = P.bs !== undefined ? P.bs : P.water ? 'quay' : (P.ter === 'dunes' ? 'none' : 'bush');
+    res = lmDraw(G, vx + W * ox, 0, LM[P.lm], { fit: small ? .62 : .72, wf: P.wf ? (small ? Math.min(.8, P.wf * 1.5) : P.wf) : (small ? .52 : .32), sz: P.sz || 1, ld: ox > 0 ? -1 : 1 });
+    if (bs === 'quay') quay(G, res.x0 - 46 * D, res.x1 + 46 * D, G.seed + 31);
+    else if (bs === 'bush') bushes(G, res.x0 - 8 * D, res.x1 + 8 * D, hz * .02, G.seed + 31);
   }
   function placeNear(G, P) { if (P.nr) nearLayer(G, P.nr, G.seed); }
   var themeCache = {};
@@ -1052,7 +1583,7 @@
     if (typeof P.lm === 'number') { d = THEMES[P.lm]; }
     else {
       d = mkPal(P.pal, P.dh); d.de = P.de; d.en = P.en; d.pt = P.pt || 'ember'; d.sf = P.sf === undefined ? .9 : P.sf; if (P.water) d.water = 1;
-      d.far = function (G) { placeFar(G, P, k); }; d.lm = function (G) { placeLm(G, P, k); }; d.near = function (G) { placeNear(G, P); };
+      d.far1 = function (G) { placeBody(G, P, k); }; d.far2 = function (G) { placeTerrain(G, P); }; d.far3 = function (G) { placeCity(G, P); }; d.lm = function (G) { placeLm(G, P, k); }; d.near = function (G) { placeNear(G, P); };
     }
     return themeCache[k] = d;
   }
@@ -1074,12 +1605,21 @@
     var rs = rng(e.seed * 3 + 1), n = Math.round((small ? 90 : 170) * T.sf);
     for (i = 0; i < n; i++) e.stars.push({ x: rs(), y: Math.pow(rs(), 1.25), s: .5 + rs() * 1.5, f: .6 + rs() * 2.2, p: rs() * 6.28, b: .35 + rs() * .65 });
     for (i = 0; i < e.stars.length; i++) { var s = e.stars[i], a = s.b * .6 * Math.pow(1 - s.y, .6); g.fillStyle = 'rgba(255,255,255,' + a.toFixed(3) + ')'; g.fillRect(s.x * W, s.y * hz * .86, s.s * D, s.s * D); }
+    var rf = rng(e.seed * 5 + 3), nf = Math.round((small ? 4 : 7) * T.sf), fx, fy, fl;               // wenige helle Sterne mit Kreuz
+    for (i = 0; i < nf; i++) {
+      fx = rf() * W; fy = Math.pow(rf(), 1.5) * hz * .55; fl = (6 + rf() * 9) * D;
+      g.strokeStyle = 'rgba(255,255,255,.3)'; g.lineWidth = Math.max(1, D); g.beginPath(); g.moveTo(fx - fl, fy); g.lineTo(fx + fl, fy); g.moveTo(fx, fy - fl); g.lineTo(fx, fy + fl); g.stroke();
+      g.fillStyle = 'rgba(255,255,255,.92)'; g.fillRect(fx - D, fy - D, 2 * D, 2 * D);
+    }
   }
-  function floorBake(G) {
-    var g = G.g, T = G.T, i;
+  function floorGrad(G) {
+    var g = G.g, T = G.T;
     g.fillStyle = vgrad(g, hz, H, [[0, css(T.fl[0])], [.22, css(T.fl[1])], [1, css(T.fl[2])]]); g.fillRect(0, hz, W, H - hz);
+  }
+  function floorFx(G) {
+    var g = G.g, T = G.T, i;
     if (T.water) {
-      var rr = g.createRadialGradient(vx, hz, 0, vx, hz, W * .4); rr.addColorStop(0, css(T.glow, .8)); rr.addColorStop(1, css(T.glow, 0));
+      var rr = g.createRadialGradient(vx, hz, 0, vx, hz, W * .4); rr.addColorStop(0, css(T.glow, .5)); rr.addColorStop(1, css(T.glow, 0));
       g.save(); g.translate(0, hz); g.scale(1, (H - hz) / (W * .4)); g.translate(0, -hz); g.fillStyle = rr; g.fillRect(0, hz, W, W * .4); g.restore();
       var r = rng(77); g.strokeStyle = css(T.hg, .2); g.lineWidth = Math.max(1, D);
       for (i = 0; i < 60; i++) { var yy = hz + Math.pow(r(), 1.8) * (H - hz), ww = (10 + r() * 90) * D * (1 + (yy - hz) / (H - hz) * 2), xx = vx + (r() - .5) * W * .8; g.beginPath(); g.moveTo(xx - ww / 2, yy); g.lineTo(xx + ww / 2, yy); g.stroke(); }
@@ -1090,13 +1630,32 @@
     }
     var hg = vgrad(g, hz - 8 * D, hz + 14 * D, [[0, css(T.glow, 0)], [.45, css(mix(T.glow, [255, 255, 255], .25), .95)], [1, css(T.vg, 0)]]); g.fillStyle = hg; g.fillRect(0, hz - 8 * D, W, 22 * D);
   }
+  var FL = false, slowN = 0, doneN = 0;                                       // Spül-Modus: erst einschalten, wenn ein Zeichenschritt auffällig lange dauert (Software-Zeichnung)
+  function flush(G) { if (FL) { try { G.g.getImageData(0, 0, 1, 1); } catch (e0) {} } }
   function* buildGen(e) {
     var c = document.createElement('canvas'); c.width = W; c.height = H; e.c = c;
-    var G = { g: c.getContext('2d'), T: e.T, seed: e.seed };
-    skyBake(G, e); yield 1; G.T.far(G); yield 2; if (G.T.lm) { G.T.lm(G); yield 3; } floorBake(G); yield 4; G.T.near(G); e.done = true; yield 5;
+    var G = { g: c.getContext('2d'), T: e.T, seed: e.seed, c: c }, T = e.T;
+    skyBake(G, e); flush(G); yield 1;
+    clouds(G, e.seed, small ? 5 : 6); flush(G); yield 2;
+    hazeRidge(G, hz * (.13 + (e.seed % 7) * .012), 3 + e.seed % 4, e.seed + 9);
+    if (T.far1) { T.far1(G); flush(G); yield 3; T.far2(G); flush(G); yield 4; T.far3(G); flush(G); yield 5; }
+    else { T.far(G); flush(G); yield 4; if (T.farB) T.farB(G); flush(G); yield 5; }
+    if (T.lm) { T.lm(G); flush(G); yield 6; }
+    floorGrad(G); flush(G); yield 7;
+    T.near(G); flush(G); yield 8;
+    reflect(G, !!T.water, 0); flush(G); yield 9;
+    reflect(G, !!T.water, 1); flush(G); yield 10;
+    floorFx(G); atmos(G); if (T.front) T.front(G); e.done = true; yield 11;
   }
-  function step(e) { if (e.done) return; if (!e.gen) e.gen = buildGen(e); var r = e.gen.next(); if (r.done) { e.done = true; e.gen = null; } }
-  function now(k) { var e = entry(k), n = 0; while (!e.done && n++ < 9) step(e); return e; }
+  function step(e) {
+    var t0, r, dt;
+    if (e.done) return;
+    if (!e.gen) e.gen = buildGen(e);
+    t0 = performance.now(); r = e.gen.next(); dt = performance.now() - t0;
+    if (r.done) { e.done = true; e.gen = null; }
+    if (r.value === 11) doneN++; else if (!FL && r.value === 9 && doneN >= 3 && dt > 14 && ++slowN >= 2) FL = true;
+  }
+  function now(k) { var e = entry(k), n = 0; while (!e.done && n++ < 30) step(e); return e; }
   function trim(lo, hi) { for (var k in cache) { var n = +k; if (n < lo || n > hi) { var e = cache[k]; if (e.c) { e.c.width = e.c.height = 1; } delete cache[k]; } } }
 
   /* ---------- Teilchen, Boden, Welt zeichnen ---------- */
