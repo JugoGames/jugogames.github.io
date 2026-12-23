@@ -302,3 +302,12 @@ dl.facts dd{margin:0;color:var(--ink2)}
   .foot{background:none;border:0}.foot p,.fine,.provider p,.provider address{color:#333}
 }
 noscript .ns{display:block}
+
+/* Finale: Weltkugel */
+.again{position:absolute;left:66.5%;bottom:88px;transform:translate(-50%,10px);z-index:3;cursor:pointer;font:700 12px/1 var(--fd);letter-spacing:.18em;text-transform:uppercase;color:#fff1c8;background:rgba(12,8,34,.72);border:1px solid rgba(255,214,120,.55);border-radius:40px;padding:13px 22px;opacity:0;visibility:hidden;transition:opacity 1.2s ease,transform 1.2s ease,visibility 0s 1.2s;white-space:nowrap}
+.again:hover{border-color:#ffd98a;box-shadow:0 0 24px rgba(255,201,74,.45)}
+.hero.is-globe .again{opacity:1;visibility:visible;transform:translate(-50%,0);transition:opacity 1.2s ease,transform 1.2s ease}
+.hero.is-globe{touch-action:pan-y pinch-zoom;cursor:grab;user-select:none;-webkit-user-select:none}
+.hero.is-globe:active{cursor:grabbing}
+.hero .cue{transition:opacity 1s}.hero.is-globe .cue{opacity:0}
+@media (max-width:899px){.again{left:50%;bottom:96px}}

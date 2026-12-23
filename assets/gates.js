@@ -1,4 +1,4 @@
-/* GLOBRUN – «Lauf durch die 100 Tore»: reine Zeichnung im Browser. Keine Daten, nichts wird gespeichert oder geladen. */
+/* GLOBRUN – «Lauf durch die Hauptstädte»: reine Zeichnung im Browser. Keine Daten, nichts wird gespeichert oder geladen. */
 (function () {
   'use strict';
   var cv = document.getElementById('gates');
@@ -9,7 +9,7 @@
   var elN = document.getElementById('hudN'), elBar = document.getElementById('hudBar'), elW = document.getElementById('hudW');
   var reduce = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
 
-  var TOTAL = 100;                                   // Anzahl Tore
+  var TOTAL = 83;                                    // Anzahl Tore = Hauptstädte der Länder im Spiel (danach folgt die Oase)
   var GDZ = 10, GN = 6, NEST = 3;                     // Torabstand, sichtbare Tore, Tore mit eigener Welt im Durchblick
   var W = 0, H = 0, D = 1, hz = 0, F = 0, vx = 0, UNIT = .5, GW = 2.4, LEG = 2.5, small = false;
 
@@ -96,15 +96,25 @@
     g.drawImage(s, cx - r, cy - r);
     if (!stripes && cy - r * .2 < hz) wisps(G, cx, cy, r);
   }
-  function moon(G, cx, cy, r, c, crater) {
-    var g = G.g, h = g.createRadialGradient(cx, cy, r * .8, cx, cy, r * 3.2);
-    h.addColorStop(0, css(c, .3)); h.addColorStop(1, css(c, 0)); g.fillStyle = h; g.fillRect(cx - r * 3.2, cy - r * 3.2, r * 6.4, r * 6.4);
+  function moon(G, cx, cy, r, c, crater) {                          // Mond mit Schattierung, Meeren und Kratern
+    var g = G.g, h = g.createRadialGradient(cx, cy, r * .8, cx, cy, r * 3.2), i, x, y, s, q, rr = rng(5);
+    h.addColorStop(0, css(c, .34)); h.addColorStop(.3, css(c, .12)); h.addColorStop(1, css(c, 0)); g.fillStyle = h; g.fillRect(cx - r * 3.2, cy - r * 3.2, r * 6.4, r * 6.4);
     g.save(); g.beginPath(); g.arc(cx, cy, r, 0, 6.2832); g.clip();
-    var gr = g.createLinearGradient(cx - r, cy - r, cx + r, cy + r); gr.addColorStop(0, css(mix(c, [255, 255, 255], .55))); gr.addColorStop(1, css(c));
+    var gr = g.createRadialGradient(cx - r * .35, cy - r * .4, r * .1, cx, cy, r * 1.15);
+    gr.addColorStop(0, css(mix(c, [255, 250, 232], .8))); gr.addColorStop(.6, css(mix(c, [255, 250, 240], .45))); gr.addColorStop(1, css(mix(c, [70, 55, 120], .22)));
     g.fillStyle = gr; g.fillRect(cx - r, cy - r, r * 2, r * 2);
-    if (crater) { var rr = rng(5); g.fillStyle = 'rgba(40,40,80,.16)'; for (var i = 0; i < 9; i++) { g.beginPath(); g.arc(cx + (rr() - .5) * r * 1.4, cy + (rr() - .5) * r * 1.4, r * (.05 + rr() * .13), 0, 6.2832); g.fill(); } }
+    var M = [[-.3, -.22, .4], [.1, -.4, .24], [.32, .04, .32], [-.04, .3, .28], [-.48, .22, .18], [.44, .44, .16]];
+    for (i = 0; i < M.length; i++) {
+      x = cx + M[i][0] * r; y = cy + M[i][1] * r; s = M[i][2] * r;
+      q = g.createRadialGradient(x, y, 0, x, y, s); q.addColorStop(0, 'rgba(84,70,135,.27)'); q.addColorStop(.62, 'rgba(84,70,135,.17)'); q.addColorStop(1, 'rgba(84,70,135,0)');
+      g.fillStyle = q; g.fillRect(x - s, y - s, s * 2, s * 2);
+    }
+    for (i = 0; i < (crater ? 11 : 6); i++) {
+      x = cx + (rr() - .5) * r * 1.45; y = cy + (rr() - .5) * r * 1.45; s = r * (.035 + rr() * .07);
+      g.fillStyle = 'rgba(70,58,115,.2)'; g.beginPath(); g.arc(x, y, s, 0, 6.2832); g.fill();
+      g.strokeStyle = 'rgba(255,252,240,.35)'; g.lineWidth = Math.max(1, D); g.beginPath(); g.arc(x, y, s, -.3, 2); g.stroke();
+    }
     g.restore();
-    g.strokeStyle = css(c, .13); g.lineWidth = Math.max(1, D * 1.2); g.beginPath(); g.arc(cx, cy, r * 2.5, 0, 6.2832); g.stroke(); g.strokeStyle = css(c, .06); g.beginPath(); g.arc(cx, cy, r * 2.62, 0, 6.2832); g.stroke();
     if (cy + r > hz * .5) wisps(G, cx, cy - r * .3, r * .8);
   }
   function aurora(G, c1, c2, seed) {
@@ -196,15 +206,21 @@
     g.strokeStyle = css(edge, .55); g.lineWidth = Math.max(1, D); g.beginPath();
     for (i = 1; i < tiers; i++) { g.moveTo(x - ws[i], base - i * th); g.lineTo(x + ws[i], base - i * th); } g.stroke();
   }
-  function spikes(G, hMax, fill, edge, seed, lw, dens) {
-    var g = G.g, r = rng(seed), base = hz + 1, x = -20 * D;
+  function spikes(G, hMax, fill, edge, seed, lw, dens) {          // Spitzenreihe (Kristalle, Flammen): eine gemeinsame Aussenlinie statt vieler übereinanderliegender Umrisse
+    var g = G.g, r = rng(seed), base = hz + 1, x = -20 * D, hh, ww, sk, f = [], i;
+    g.beginPath();
     while (x < W + 20 * D) {
-      var hh = hMax * hz * (.18 + Math.pow(r(), 1.6) * .82), ww = hh * (.28 + r() * .3), sk = (r() - .5) * ww * .6;
-      g.beginPath(); g.moveTo(x - ww / 2, base); g.lineTo(x + sk, base - hh); g.lineTo(x + ww / 2, base); g.closePath();
-      neon(g, vgrad(g, base - hh, base, [[0, css(mix(fill, edge, .3))], [1, css(fill)]]), edge, lw);
-      g.beginPath(); g.moveTo(x + sk, base - hh); g.lineTo(x + ww / 2, base); g.lineTo(x + sk * .3, base); g.closePath(); g.fillStyle = css(edge, .1); g.fill();
+      hh = hMax * hz * (.18 + Math.pow(r(), 1.6) * .82); ww = hh * (.28 + r() * .3); sk = (r() - .5) * ww * .6;
+      g.moveTo(x - ww / 2, base); g.lineTo(x + sk, base - hh); g.lineTo(x + ww / 2, base); g.closePath();
+      f.push(x, sk, ww, hh);
       x += ww * (.45 + r() * .5) / (dens || 1);
     }
+    g.lineJoin = 'round';
+    g.strokeStyle = css(edge, .22); g.lineWidth = 10 * D * lw; g.stroke();
+    g.strokeStyle = css(edge, .95); g.lineWidth = 3 * D * lw; g.stroke();
+    g.fillStyle = vgrad(g, base - hMax * hz, base, [[0, css(mix(fill, edge, .3))], [1, css(fill)]]); g.fill();
+    g.fillStyle = css(edge, .1);
+    for (i = 0; i < f.length; i += 4) { g.beginPath(); g.moveTo(f[i] + f[i + 1], base - f[i + 3]); g.lineTo(f[i] + f[i + 2] / 2, base); g.lineTo(f[i] + f[i + 1] * .3, base); g.closePath(); g.fill(); }
   }
   function volcano(G, cx, h, half, fill, edge, lava) {
     var g = G.g, base = hz + 1, top = base - h, cw = half * .2, r = rng(4), i;
@@ -219,21 +235,8 @@
     var cg = g.createRadialGradient(cx, top, 0, cx, top, cw * 2.2); cg.addColorStop(0, css(mix(lava, [255, 255, 200], .5), .95)); cg.addColorStop(1, css(lava, 0)); g.fillStyle = cg; g.fillRect(cx - cw * 2.2, top - cw * 2.2, cw * 4.4, cw * 4.4);
     g.restore();
   }
-  function palm(G, x, h, lean, col, edge, seed) {
-    var g = G.g, r = rng(seed), by = hz + h * .06, tx = x + lean, ty = by - h, i;
-    g.lineCap = 'round'; g.lineJoin = 'round';
-    g.strokeStyle = css(col); g.lineWidth = h * .05; g.beginPath(); g.moveTo(x, by); g.quadraticCurveTo(x + lean * .1, by - h * .55, tx, ty); g.stroke();
-    g.strokeStyle = css(edge, .5); g.lineWidth = Math.max(1, D); g.beginPath(); g.moveTo(x + h * .02, by); g.quadraticCurveTo(x + lean * .1 + h * .02, by - h * .55, tx + h * .01, ty); g.stroke();
-    var L = h * .52, n = 9;
-    for (i = 0; i < n; i++) {
-      var a = Math.PI * (1.05 + .9 * i / (n - 1)) + (r() - .5) * .12, len = L * (.8 + r() * .35), ex = tx + Math.cos(a) * len, ey = ty + Math.sin(a) * len * .5 + len * .42, cx = tx + Math.cos(a) * len * .55, cy = ty + Math.sin(a) * len * .8 - len * .12;
-      g.strokeStyle = css(col); g.lineWidth = h * .034; g.beginPath(); g.moveTo(tx, ty); g.quadraticCurveTo(cx, cy, ex, ey); g.stroke();
-      g.strokeStyle = css(col); g.lineWidth = Math.max(1, D * 1.3); g.beginPath(); var sg = Math.cos(a) < 0 ? -1 : 1;
-      for (var j = 2; j < 12; j++) { var tt = j / 12, px = (1 - tt) * (1 - tt) * tx + 2 * (1 - tt) * tt * cx + tt * tt * ex, py = (1 - tt) * (1 - tt) * ty + 2 * (1 - tt) * tt * cy + tt * tt * ey, ll = len * .17 * (1 - tt * .5); g.moveTo(px, py); g.lineTo(px + sg * ll * .35, py + ll); g.moveTo(px, py); g.lineTo(px - sg * ll * .12, py + ll * .95); }
-      g.stroke();
-      g.strokeStyle = css(edge, .55); g.lineWidth = Math.max(1, D * 1.1); g.beginPath(); g.moveTo(tx, ty); g.quadraticCurveTo(cx, cy - 2 * D, ex, ey); g.stroke();
-    }
-    g.fillStyle = css(col); g.beginPath(); g.arc(tx, ty, h * .03, 0, 6.2832); g.fill();
+  function palm(G, x, h, lean, col, edge, seed) {                    // Palme als saubere Silhouette (Stamm + Krone aus Wedeln mit Fiedern), Randlicht in der Weltfarbe
+    oasPalm(G, x, hz + h * .06, h, lean, seed, col, edge, .85, x < W * .5 ? 1 : -1, 1.4);
   }
   function tree(G, x, w, fill, edge, seed) {                          // riesiger Urwald-Baum (Stamm + Krone), reicht über den Bildrand
     var g = G.g, r = rng(seed), top = -10, b = hz, fl = hz + (H - hz) * .16, i;
@@ -358,14 +361,22 @@
   }
 
   /* ---------- Die Welten ---------- */
-  function pines(G, hFrac, fill, edge, seed) {
-    var g = G.g, r = rng(seed), x = -10 * D, base = hz + 1;
+  function pines(G, hFrac, fill, edge, seed) {                   // Tannenreihe: gestaffelte Dreiecke mit einer gemeinsamen Aussenlinie (kein Stern, kein Gekritzel)
+    var g = G.g, r = rng(seed), x = -10 * D, base = hz + 1, h, w, j, nt, b, a, bw;
+    g.beginPath();
     while (x < W + 10 * D) {
-      var h = hz * hFrac * (.5 + r() * .8), w = h * .42;
-      g.beginPath(); g.moveTo(x, base); g.lineTo(x - w * .5, base - h * .32); g.lineTo(x - w * .3, base - h * .32); g.lineTo(x - w * .38, base - h * .6); g.lineTo(x - w * .18, base - h * .6); g.lineTo(x, base - h);
-      g.lineTo(x + w * .18, base - h * .6); g.lineTo(x + w * .38, base - h * .6); g.lineTo(x + w * .3, base - h * .32); g.lineTo(x + w * .5, base - h * .32); g.closePath();
-      neon(g, css(fill), edge, .45, .55); x += w * (.5 + r() * .7);
+      h = hz * hFrac * (.55 + r() * .75); w = h * .46; nt = h > hz * hFrac * .8 ? 4 : 3;
+      g.rect(x - w * .06, base - h * .16, w * .12, h * .16);
+      for (j = 0; j < nt; j++) {
+        b = nt === 4 ? .1 + .19 * j : .1 + .26 * j; a = b + (nt === 4 ? .33 : .38); bw = w * .5 * (1 - (nt === 4 ? .2 : .25) * j);
+        g.moveTo(x - bw, base - b * h); g.lineTo(x, base - a * h); g.lineTo(x + bw, base - b * h); g.closePath();
+      }
+      x += w * (.52 + r() * .5);
     }
+    g.lineJoin = 'round';
+    g.strokeStyle = css(edge, .22 * .55); g.lineWidth = 12 * D * .45; g.stroke();
+    g.strokeStyle = css(edge, .95 * .55); g.lineWidth = 3 * D * .45; g.stroke();
+    g.fillStyle = css(fill); g.fill();
   }
   function chalets(G, fill, edge, seed) {
     var g = G.g, r = rng(seed), base = hz + 1, xs = [.16, .33, .58, .8], i;
@@ -418,9 +429,7 @@
     { de: 'New York', en: 'New York', water: 1, sky: ['#03041a', '#10185a', '#2e3a96', '#c0508a', '#ffb080'], glow: '#ffb080', f1: '#14104a', f2: '#08061e', e1: '#6a8aff', e2: '#ffb25a', fl: ['#1c1052', '#0e0838', '#04020f'], vg: '#ff9a5a', hg: '#6ac8ff', pc: '#ffc08a', pt: 'ember', sf: .8,
       far: function (G) { city(G, .3, G.T.f1, G.T.e1, G.seed + 1, .8, 'tier'); lmDraw(G, W * .36, 0, LM.empire, { fit: .74, wf: .1, edge: G.T.e2, fill: G.T.f1, ld: 1 }); },
       near: function (G) { var T = G.T; city(G, .1, T.f2, T.e2, G.seed + 2, 1.1, 'tier'); lmDraw(G, W * .74, 0, LM.liberty, { fit: .5, wf: .09, base: hz + 8 * D, halo: 0, fill: T.f2, edge: T.e2, lw: .9, ld: -1 }); sailboats(G, T.f2, T.e2, G.seed + 9); } },
-    { de: 'Die Oase', en: 'The oasis', water: 1, sky: ['#071436', '#0f4a80', '#34c0c4', '#ffe9a0', '#fff6d2'], glow: '#fff0b0', f1: '#0b3a3e', f2: '#04181c', e1: '#ffe9a0', e2: '#3effd8', fl: ['#52e0d4', '#1a8aa8', '#0a3a6a'], vg: '#3effd8', hg: '#fff0b0', pc: '#ffe9a0', pt: 'sparkle', sf: 0, x: ['#fff2c0', '#ffb050'],
-      far: function (G) { var T = G.T; sun(G, W * .5, hz * .94, hz * .36, T.x[0], T.x[1], false); ridge(G, hz * .08, 3, T.f1, T.e2, .8, G.seed + 1, 0); },
-      near: function (G) { var T = G.T; ridge(G, hz * .05, 2.5, T.f2, T.e2, .9, G.seed + 2, 1); palm(G, W * .1, hz * .98, W * .045, T.f2, T.e2, 3); palm(G, W * .2, hz * .66, -W * .03, T.f2, T.e2, 5); palm(G, W * .88, hz * .94, -W * .05, T.f2, T.e2, 7); palm(G, W * .79, hz * .6, W * .025, T.f2, T.e2, 9); } }
+    { de: 'Die Oase', en: 'The oasis', water: 1, sky: ['#0a0d38', '#2b2a80', '#b24a86', '#ff9358', '#ffe6a2'], glow: '#ffd98a', f1: '#3a2a64', f2: '#150f30', e1: '#ffd98a', e2: '#5af0d8', fl: ['#3a76b8', '#17407f', '#0a1f4a'], vg: '#5af0d8', hg: '#ffe2a0', pc: '#ffe08a', pt: 'firefly', sf: .55, x: ['#fff4cc', '#ffb04a'], noLines: 1, gen: oasisGen, live: oasLive }
   ];
   var HUES = [0, 24, -24, 48, -48, 72, -72, 96, -96, 120];
   function inst(def, hue) {
@@ -478,6 +487,71 @@
     B.fillPath = function () { var P = new Path2D(), i; polys.forEach(function (a) { P.moveTo(a[0], a[1]); for (i = 2; i < a.length; i += 2) P.lineTo(a[i], a[i + 1]); P.closePath(); }); return P; };
     B.linePath = function () { var P = new Path2D(), i; lines.forEach(function (a) { P.moveTo(a[0], a[1]); for (i = 2; i < a.length; i += 2) P.lineTo(a[i], a[i + 1]); }); return P; };
     B.lits = lits;
+    B.anchor = function () {                                      // schwebende Teile anbauen: jede Form steht auf etwas (Fuss bis zur Auflage, Stängel bei Kugeln, Linien bis zur Fläche)
+      var n0 = polys.length, pb = [], i, k, r, a, m, bx, y0, xs, xl, xr, n, cols, cov, x, y, yt, prof, found, sk, lo, ln, yy, xc, cu, rl, rr;
+      function box(q) { var b = [1e9, 1e9, -1e9, -1e9], j; for (j = 0; j < q.length; j += 2) { if (q[j] < b[0]) b[0] = q[j]; if (q[j] > b[2]) b[2] = q[j]; if (q[j + 1] < b[1]) b[1] = q[j + 1]; if (q[j + 1] > b[3]) b[3] = q[j + 1]; } return b; }
+      function cover(px, py, ex) {                                // liegt der Punkt in der Fläche (Windungszahl ≠ 0)? ex = eigene Form, zählt nicht
+        var w = 0, q, c, mm, j, t, b, x0, y0_, x1, y1;
+        if (py <= .05) return true;                                // der Boden trägt
+        for (q = 0; q < polys.length; q++) {
+          if (q === ex) continue;
+          b = pb[q]; if (py < b[1] || py > b[3] || px < b[0] || px > b[2]) continue;
+          c = polys[q]; mm = c.length / 2;
+          for (j = 0; j < mm; j++) {
+            t = j + 1 === mm ? 0 : j + 1; x0 = c[2 * j]; y0_ = c[2 * j + 1]; x1 = c[2 * t]; y1 = c[2 * t + 1];
+            if (y0_ <= py) { if (y1 > py && (x1 - x0) * (py - y0_) - (px - x0) * (y1 - y0_) > 0) w++; }
+            else if (y1 <= py && (x1 - x0) * (py - y0_) - (px - x0) * (y1 - y0_) < 0) w--;
+          }
+        }
+        return w !== 0;
+      }
+      function lineAt(px, py, rr) {                               // geht eine Linie (Antenne, Mast) in der Nähe des Punktes durch?
+        var q, c, j, ax, ay, bx_, by_, dx, dy, tt, qx, qy;
+        for (q = 0; q < lines.length; q++) {
+          c = lines[q];
+          for (j = 0; j + 3 < c.length; j += 2) {
+            ax = c[j]; ay = c[j + 1]; bx_ = c[j + 2]; by_ = c[j + 3]; dx = bx_ - ax; dy = by_ - ay;
+            tt = dx * dx + dy * dy ? ((px - ax) * dx + (py - ay) * dy) / (dx * dx + dy * dy) : 0; tt = tt < 0 ? 0 : tt > 1 ? 1 : tt;
+            qx = ax + tt * dx - px; qy = ay + tt * dy - py; if (qx * qx + qy * qy < rr * rr) return true;
+          }
+        }
+        return false;
+      }
+      for (i = 0; i < n0; i++) pb.push(box(polys[i]));
+      for (i = 0; i < n0; i++) {
+        a = polys[i]; if (polyArea(a) <= 0) continue; m = a.length / 2; bx = pb[i]; y0 = bx[1]; if (y0 <= .8) continue;
+        if (m > 12) {                                             // runde Form (Kugel, Knauf): Stängel nach unten, wenn knapp darunter etwas steht
+          xc = (bx[0] + bx[2]) / 2; if (bx[2] - bx[0] > 24) continue;
+          if ((cover(xc - .5, y0 - .45, i) && cover(xc + .5, y0 - .45, i)) || cover(xc, y0 + .45, i) || (lineAt(xc, y0, 1.2) && cover(xc, y0 - 1.5, i))) continue;   // sitzt breit auf oder ist anderweitig verbunden
+          for (y = y0 - .45; y > Math.max(-.2, y0 - 6.2); y -= .25) if (cover(xc, y, i)) { yy = Math.max(0, y - .7); polys.push([xc - .55, yy, xc + .55, yy, xc + .55, y0 + .9, xc - .55, y0 + .9]); pb.push(box(polys[polys.length - 1])); break; }
+          continue;
+        }
+        xs = []; for (r = 0; r < m; r++) if (a[2 * r + 1] <= y0 + .25) xs.push(a[2 * r]);
+        if (xs.length < 2) continue;
+        xl = Math.min.apply(null, xs); xr = Math.max.apply(null, xs); if (xr - xl < .4 || xr - xl > 44) continue;
+        if (bx[3] - bx[1] < 3.6 && xr - xl > 8) continue;           // Balken/Rohre/Decks liegen an den Enden auf: nicht anfassen
+        n = Math.max(3, Math.ceil((xr - xl) / .8)); cols = []; cov = 0;
+        cu = [];
+        for (k = 0; k < n; k++) { x = xl + (xr - xl) * (k + .5) / n; cols.push(x); if (cover(x, y0 - .45, i)) cov++; else cu[k] = 1; }
+        rl = 0; while (rl < n && cu[rl]) rl++; rr = 0; while (rr < n && cu[n - 1 - rr]) rr++;
+        if (cov / n >= .6 && rl * (xr - xl) / n < 4.4 && rr * (xr - xl) / n < 4.4) continue;   // genug aufgelegt (Dachvorsprünge usw.); ein langes freies Ende dagegen hängt in der Luft
+        prof = []; found = 0;
+        for (k = 0; k < n; k++) { yt = null; for (y = y0 - .45; y > Math.max(-1, y0 - (y0 <= 6.5 ? 7 : 16)); y -= .3) if (cover(cols[k], y, i)) { yt = y; break; } prof.push(yt); if (yt !== null) found++; }
+        if (!found) continue;                                     // in Reichweite nichts darunter: nicht anfassen
+        sk = [xl, y0 + .5];
+        for (k = 0; k < n; k++) { yy = prof[k] === null ? y0 : Math.max(0, prof[k] - .5); if (k === 0) sk.push(xl, yy); sk.push(xl + (xr - xl) * k / n, yy, xl + (xr - xl) * (k + 1) / n, yy); }
+        sk.push(xr, prof[n - 1] === null ? y0 : Math.max(0, prof[n - 1] - .5), xr, y0 + .5);
+        add(sk); pb.push(box(polys[polys.length - 1]));
+      }
+      for (i = 0; i < lines.length; i++) {                        // Antennen und Masten: unteres Ende bis zur Fläche verlängern
+        ln = lines[i]; if (ln.length < 4) continue; lo = 0;
+        for (k = 2; k < ln.length; k += 2) if (ln[k + 1] < ln[lo + 1]) lo = k;
+        if (lo !== 0 && lo !== ln.length - 2) continue;
+        x = ln[lo]; y = ln[lo + 1]; if (y <= .8 || cover(x, y - .3) || cover(x, y + .3)) continue;
+        for (yy = y - .3; yy > Math.max(-1, y - 7); yy -= .3) if (cover(x, yy)) { yy = Math.max(0, yy - .3); if (lo === 0) ln.unshift(x, yy); else ln.push(x, yy); break; }
+      }
+      return B;
+    };
     B.bounds = function () {
       var x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
       function eat(a) { var i; for (i = 0; i < a.length; i += 2) { if (a[i] < x0) x0 = a[i]; if (a[i] > x1) x1 = a[i]; if (a[i + 1] < y0) y0 = a[i + 1]; if (a[i + 1] > y1) y1 = a[i + 1]; } }
@@ -490,7 +564,7 @@
   function lmDraw(G, cx, h, lm, o) {
     o = o || {};
     var g = G.g, T = G.T, u = h / 100, B = mkB(), edge = o.edge || T.e1, fill = o.fill || T.f1, lw = o.lw || 1, P, S, i, f = typeof lm === 'function' ? lm : lm.f, bb, w, ht, tx = 0, al = o.a === undefined ? 1 : o.a, k, by = o.base === undefined ? hz + 1 : o.base;
-    f(B, G, u); bb = B.bounds(); w = Math.max(10, bb[2] - bb[0]); ht = Math.max(20, bb[3]);
+    f(B, G, u); if (!lm.noAnchor && !o.noAnchor) B.anchor(); bb = B.bounds(); w = Math.max(10, bb[2] - bb[0]); ht = Math.max(20, bb[3]);
     if (o.fit) {                                                  // automatische Grösse: Höhe begrenzt durch Horizont, Breite durch Bildbreite
       u = Math.max(Math.min(hz * o.fit / ht, W * (o.wf || .32) / w), hz * (o.minf || .3) / ht) * (o.sz || 1); h = u * 100;
       tx = -(bb[0] + bb[2]) / 2;
@@ -500,7 +574,7 @@
     if (o.halo !== 0) {                                           // Schein um das Wahrzeichen + Lichtsäule dahinter
       var hR = Math.max(w, ht) * .85, hg = g.createRadialGradient(0, ht * .46, 0, 0, ht * .46, hR); hg.addColorStop(0, css(edge, .2)); hg.addColorStop(.5, css(T.glow, .06)); hg.addColorStop(1, css(edge, 0)); g.fillStyle = hg; g.fillRect(-hR, ht * .46 - hR, 2 * hR, 2 * hR);
     }
-    var uni = o.union || lm.union;                                // Tiere u. Ä.: nur der Aussenrand soll leuchten (Rand zuerst, dann die Füllung darüber)
+    var uni = o.union !== undefined ? o.union : lm.union !== undefined ? lm.union : 1;                                // Tiere u. Ä.: nur der Aussenrand soll leuchten (Rand zuerst, dann die Füllung darüber)
     if (uni) { g.strokeStyle = css(edge, .22 * al); g.lineWidth = 8 * k * lw; g.stroke(P); g.strokeStyle = css(edge, .95 * al); g.lineWidth = 3 * k * lw; g.stroke(P); }
     g.fillStyle = vgrad(g, ht, 0, [[0, css(mix(fill, edge, .2))], [1, css(fill)]]); g.fill(P);
     if (B.hasFl()) { g.save(); g.clip(P); g.fillStyle = css(mix(T.pc, [255, 255, 255], .5), o.flA !== undefined ? o.flA : lm.flA !== undefined ? lm.flA : .34); g.fill(B.flPath()); g.restore(); }
@@ -609,7 +683,7 @@
     B.wheel(-18, 50, 42, 18).tube(-18, 50, -36, 0, 2).tube(-18, 50, 0, 0, 2).s(44, [5, 0, 5, 36, 3.6, 36, 3.6, 58, 2.6, 58, 0, 100]).p([20, 0, 20, 30, 34, 36, 54, 36, 62, 30, 62, 0]);
   };
   LM.prag = function (B) {                                       // Prager Burg mit Veitsdom
-    B.p([-62, 0, -62, 12, -40, 14, 62, 14, 62, 0]).r(-14, 14, 44, 20).p([-16, 34, -6, 46, 24, 46, 32, 34]).s(-8, [3.6, 46, 3.6, 62, 0, 82]).s(2, [3.6, 46, 3.6, 62, 0, 82]).s(24, [4.4, 14, 4.4, 56, 5.6, 58, 0, 76])
+    B.p([-62, 0, -62, 14, 62, 14, 62, 0]).r(-14, 14, 44, 20).p([-16, 34, -6, 46, 24, 46, 32, 34]).s(-8, [3.6, 34, 3.6, 62, 0, 82]).s(2, [3.6, 34, 3.6, 62, 0, 82]).s(24, [4.4, 14, 4.4, 56, 5.6, 58, 0, 76])
       .r(-56, 14, 28, 18).p([-58, 32, -42, 42, -26, 32]);
   };
   LM.berlin = function (B) {                                     // Brandenburger Tor + Fernsehturm
@@ -698,7 +772,8 @@
     B.s(36, [2.8, 0, 2.2, 84, 0, 88]).r(0, 26, 100, 2.4).ln([36, 86, 4, 28]).ln([36, 86, 62, 28]).ln([36, 86, 70, 28]).ln([36, 86, 90, 28]);
   };
   LM.madrid = function (B) {                                     // Puerta de Alcalá
-    B.r(-38, 0, 76, 36).r(-42, 36, 84, 5).r(-30, 41, 60, 8).p([-12, 49, 0, 57, 12, 49]).arch(0, 0, 16, 28).arch(-16, 0, 9, 22).arch(16, 0, 9, 22).hr(-31, 2, 8, 20).hr(23, 2, 8, 20).circ(-24, 52, 3).circ(24, 52, 3).tri(-24, 49, 6, 8).tri(24, 49, 6, 8);
+    B.r(-38, 0, 76, 36).r(-42, 36, 84, 5).r(-30, 41, 60, 8).p([-12, 49, 0, 57, 12, 49]).arch(0, 0, 16, 28).arch(-16, 0, 9, 22).arch(16, 0, 9, 22).hr(-31, 2, 8, 20).hr(23, 2, 8, 20);
+    B.s(-24, [3.2, 49, 3.2, 50.2, 2, 51.2, 2.9, 53.6, 2.2, 56, 1.1, 57.2, 1.6, 58.4, 0, 59.6]).s(24, [3.2, 49, 3.2, 50.2, 2, 51.2, 2.9, 53.6, 2.2, 56, 1.1, 57.2, 1.6, 58.4, 0, 59.6]);
   };
   LM.rom = function (B) {                                        // Kolosseum
     var i;
@@ -898,8 +973,8 @@
   LM.taipeh = function (B) {                                     // Taipei 101
     var i, y;
     B.r(-22, 0, 44, 11).r(-14, 11, 28, 5);
-    for (i = 0; i < 8; i++) { y = 16 + i * 8.2; B.p([-8, y, 8, y, 10.2, y + 7.6, -10.2, y + 7.6]); }
-    B.p([-8, 81.6, 8, 81.6, 6, 86, -6, 86]).s(0, [4.6, 86, 3, 92, 1.4, 97, 0, 100]).lit(-16, 4, 3, 3).lit(12, 4, 3, 3);
+    for (i = 0; i < 8; i++) { y = 16 + i * 8.2; B.p([-8, y - .8, 8, y - .8, 10.2, y + 7.6, -10.2, y + 7.6]).ln([-9.4, y + 7.6, 9.4, y + 7.6]); }
+    B.p([-8, 80.8, 8, 80.8, 6, 86, -6, 86]).s(0, [4.6, 86, 3, 92, 1.4, 97, 0, 100]).lit(-16, 4, 3, 3).lit(12, 4, 3, 3);
   };
   LM.seoul = function (B) {                                      // N Seoul Tower und Pavillon
     var i;
@@ -934,6 +1009,20 @@
   LM.nairobi = function (B) {                                    // KICC und Konferenzzentrum
     B.c(-16, 0, 24, 8).c(-16, 8, 14, 70).s(-16, [7, 78, 7, 82, 3.4, 90, 0, 98]).c(-16, 98, .9, 4).p([8, 0, 50, 0, 44, 22, 14, 22]).hp([14, 4, 44, 4, 41, 15, 17, 15]).c(56, 0, 10, 36).c(-48, 0, 9, 26)
       .lit(-18, 24, 2.4, 3).lit(-14, 24, 2.4, 3).lit(-18, 44, 2.4, 3).lit(-14, 44, 2.4, 3).lit(-18, 62, 2.4, 3).lit(-14, 62, 2.4, 3);
+  };
+  LM.dodoma = function (B) {                                     // Parlament (rundes Haus mit Kuppel), Moschee mit Minarett, Baobab
+    var i;
+    B.c(-6, 0, 56, 4).c(-6, 4, 48, 22).c(-6, 26, 52, 3).dome(-6, 29, 22, 13).c(-6, 42, 6, 5).dome(-6, 47, 3.4, 3.6).ln([-6, 50.6, -6, 62]).p([-6, 62, 4.6, 59.6, -6, 57.2]);
+    for (i = 0; i < 9; i++) B.hr(-28.4 + i * 5.2, 6.5, 2.6, 17);
+    B.lit(-23.2, 8.5, 2.6, 13).lit(-12.8, 8.5, 2.6, 13).lit(2.8, 8.5, 2.6, 13);
+    B.c(-50, 0, 25, 13).arch(-50, 0, 8, 10).dome(-50, 13, 10, 9.5).c(-50, 22.5, 1.1, 5).dome(-61, 13, 4, 4.6).dome(-39.2, 13, 3.4, 4).minaret(-35.4, 0, 5.2, 60);
+    B.s(44, [11, 0, 9.4, 5, 7.6, 14, 7, 22, 8.2, 28, 9.4, 30, 0, 30]);
+    function limb(x, y, an, len, w, d) {                           // Ast mit Gabelung (Baobab im Winter: kahle Krone)
+      var x2 = x + Math.cos(an) * len, y2 = y + Math.sin(an) * len;
+      B.tube(x, y, x2, y2, w); if (d > 0) B.circ(x2, y2, w * .46);
+      if (d > 0) { limb(x2, y2, an + .5, len * .74, w * .66, d - 1); limb(x2, y2, an - .44, len * .72, w * .66, d - 1); }
+    }
+    limb(39.4, 29, 2.2, 10.4, 5.2, 3); limb(48.6, 29, .94, 10.4, 5.2, 3); limb(44, 29, 1.6, 12.4, 5.4, 3);
   };
   LM.kilimandscharo = function (B) {                             // Kibo mit Gletscher, Mawenzi
     B.p([-62, 0, -46, 8, -28, 20, -16, 36, -9, 50, -3, 57, 13, 57, 19, 49, 31, 32, 44, 16, 62, 0]).p([36, 0, 44, 22, 48, 44, 52, 34, 56, 52, 60, 24, 62, 0]).ln([-9, 50, -6, 45, -3, 50, 1, 44, 5, 50, 9, 44, 13, 50, 16, 45]).ln([-4, 57, -2, 52, 2, 57]);
@@ -977,7 +1066,7 @@
     B.c(14, 14, 12, 12).c(48, 14, 10, 18).tri(48, 32, 12, 7).c(36, 17, 1, 22).p([36, 38, 46, 36, 36, 32]).tube(20, 10, 28, 12, 2.4).tube(30, 10, 38, 12, 2.4);
   };
   LM.santodomingo = function (B) {                               // Kolumbus-Leuchtturm
-    B.r(-54, 0, 108, 12).r(-42, 12, 84, 8).r(-28, 20, 56, 7).c(0, 27, 28, 8).c(0, 35, 8, 7).ln([0, 42, 0, 100]).ln([-16, 78, 16, 78]).ln([-8, 90, 8, 90]).hr(-48, 3, 6, 6).hr(-36, 3, 6, 6).hr(30, 3, 6, 6).hr(42, 3, 6, 6);
+    B.r(-54, 0, 108, 12).r(-42, 12, 84, 8).r(-28, 20, 56, 7).c(0, 27, 28, 8).c(0, 35, 8, 7).r(-1.8, 38, 3.6, 58).r(-11, 72, 22, 3.6).hr(-48, 3, 6, 6).hr(-36, 3, 6, 6).hr(30, 3, 6, 6).hr(42, 3, 6, 6);
     B.lit(-20, 22, 3, 3).lit(-6, 22, 3, 3).lit(10, 22, 3, 3);
   };
   LM.sanjose = function (B) {                                    // Nationaltheater
@@ -1001,8 +1090,9 @@
     for (y = 8; y < 82; y += 9) { B.lit(-24, y, 2.6, 3).lit(-18, y, 2.6, 3).lit(-12, y, 2.6, 3).lit(10, y, 2.6, 3).lit(16, y, 2.6, 3).lit(22, y, 2.6, 3); }
   };
   LM.quito = function (B) {                                      // Basílica del Voto Nacional und Panecillo
-    B.r(-26, 0, 52, 40).p([-26, 40, 0, 64, 26, 40]).hc(0, 26, 6).arch(0, 0, 12, 18).s(-17, [7, 40, 7, 70, 8, 70, 8, 74, 0, 96]).s(17, [7, 40, 7, 70, 8, 70, 8, 74, 0, 96]).s(0, [3.4, 62, 0, 82]);
-    B.p([34, 0, 42, 16, 52, 24, 62, 0]).c(48, 24, 3.4, 12).circ(48, 39, 2).p([40, 34, 48, 40, 56, 34, 48, 31]);
+    B.r(-26, 0, 52, 40).p([-26, 40, 0, 64, 26, 40]).hc(0, 31, 4.6).arch(0, 0, 11, 15).s(-17, [7, 40, 7, 70, 8, 70, 8, 74, 0, 96]).s(17, [7, 40, 7, 70, 8, 70, 8, 74, 0, 96]).s(0, [3.4, 62, 0, 82]);
+    B.p([34, 0, 42, 16, 52, 24, 62, 0]).c(52, 22, 4.2, 9).circ(52, 32.6, 2.2).p([49.6, 32.5, 54.4, 32.5, 53.4, 42, 52.8, 45.4, 51.2, 45.4, 50.6, 42]).circ(52, 47.1, 1.7)
+      .p([50.4, 37, 45.4, 42.4, 44.6, 53, 48.8, 47.6, 50.8, 43]).p([53.6, 37, 58.6, 42.4, 59.4, 53, 55.2, 47.6, 53.2, 43]);
   };
   LM.lima = function (B) {                                       // Huaca Pucllana
     B.p([-60, 0, -60, 10, -50, 10, -50, 20, -38, 20, -38, 30, -24, 30, -24, 40, 24, 40, 24, 30, 38, 30, 38, 20, 50, 20, 50, 10, 60, 10, 60, 0])
@@ -1051,7 +1141,7 @@
     B.p([-40, 20, -40, 26, -34, 31, -28, 26, -28, 20]).p([-18, 32, -18, 38, -12, 43, -6, 38, -6, 32]).lit(-36, 21, 3, 3).lit(-14, 33, 3, 3);
   };
   /* ---------- Wahrzeichen 5: Neuzeichnungen (klare, eindeutige Formen) ---------- */
-  function lens(cx, by, h, w, ang, bulge) {                      // Blütenblatt / Palmblatt: Fuss (cx, by), Höhe h, Breite w, nach rechts geneigt um ang
+  function lensP(cx, by, h, w, ang, bulge) {                      // Blütenblatt / Palmblatt: Fuss (cx, by), Höhe h, Breite w, nach rechts geneigt um ang
     var n = 10, i, t, hw, a = [], ca = Math.cos(ang), sa = Math.sin(ang), b = bulge || .7;
     function put(x, y) { a.push(cx + x * ca + y * sa, by - x * sa + y * ca); }
     for (i = 0; i <= n; i++) { t = i / n; hw = w * .5 * Math.sin(PI * Math.pow(t, b)); put(hw, t * h); }
@@ -1114,11 +1204,25 @@
     B.c(-32, 28, 10, 27).tri(-32, 55, 13, 10).c(-4, 28, 11, 33).tri(-4, 61, 15, 13).ln([-4, 74, -4, 88]).p([-4, 88, -4, 82, 8, 85]).c(-18, 28, 7, 19).tri(-18, 47, 9, 7).lit(-33.4, 40, 2.8, 4).lit(-5.4, 44, 2.8, 4).lit(-19.4, 36, 2.8, 4);
   };
   LM.ljubljana.post = function (G, cx, h) { lmDrawAt(G, cx + h * .26, hz + 1, h * .5, dragonB, { fill: G.T.f1, edge: G.T.e2, lw: .9 }); };
-  function dragonB(B) {                                          // Drache der Drachenbrücke (schaut nach links)
-    B.r(-9, 0, 18, 15).r(-11.4, 15, 22.8, 3.2).ell(0, 27, 12.4, 6.6).tube(8, 24.6, 15.6, 22, 4).tube(15.6, 22, 20.6, 26.6, 3.2).tube(20.6, 26.6, 20.4, 34, 2.4).tri(20.4, 34, 3.4, 6)
-      .tube(-8, 30, -12, 38.5, 5).tube(-12, 38.5, -12.4, 45, 4).ell(-14.8, 47, 5.2, 3).p([-19.6, 48.4, -27.6, 46.6, -19.6, 44.6]).tri(-11.6, 49.4, 2.6, 5.2)
-      .p([1, 31, 4.6, 52, 8.6, 46, 11, 59, 15, 49, 20, 60, 22, 40, 15, 31]).p([-2.6, 31, -7, 50, -2.6, 46, 0, 58, 3, 49, 6.6, 57, 8, 33]);
-    B.lit(-16.6, 47.6, 1.8, 1.2);
+  function dragonB(B) {                                          // Drache der Drachenbrücke (schaut nach links): sitzt auf dem Sockel, Flügel hoch, Schwanz mit Spatenspitze
+    var i, j, t, tp = [[-4, 61], [7, 66], [17.5, 61], [24, 49.5]], wr = [5.4, 50.4], w = [.4, 29.6, 2.6, 40.4, wr[0], wr[1]], cx, cy;
+    B.r(-9, 0, 18, 15).r(-11.4, 15, 22.8, 3.2);                                            // Sockel
+    B.ell(0, 24.4, 11.4, 6.6).ell(7.6, 21.2, 5.6, 4.6).r(-10.4, 17.6, 9.4, 5).tube(-7.4, 22.4, -9.8, 17.6, 2.8);          // Rumpf, Keule, Brust und Vorderbein
+    B.tube(10.6, 22.4, 16.6, 21.2, 3.8).tube(16.6, 21.2, 21.6, 24.4, 3.2).tube(21.6, 24.4, 23.8, 30.2, 2.6).tube(23.8, 30.2, 22.4, 36, 2).tube(22.4, 36, 20.4, 40, 1.5)
+      .p([20.4, 39.2, 22.6, 42.2, 20.4, 45.2, 18.2, 42.2]).circ(16.6, 21.2, 1.9).circ(21.6, 24.4, 1.6).circ(23.8, 30.2, 1.3).circ(22.4, 36, 1);   // Schwanz mit Spatenspitze, runde Gelenke
+    B.tube(-8.2, 27, -12.6, 34, 5.8).tube(-12.6, 34, -13.8, 41, 4.4).circ(-12.6, 34, 2.9).circ(-13.8, 41, 2.2).ell(-15.4, 43.6, 4.4, 3.2);   // Hals mit runden Gelenken, Schädel
+    B.p([-17.6, 46.1, -24.6, 44.8, -27.4, 42.8, -26.2, 40.6, -19.4, 40.4]).p([-17.6, 41.4, -24.8, 40.6, -22.6, 38.6, -16, 39.4]);   // Schnauze, Unterkiefer
+    B.p([-12.6, 46.4, -8.2, 51.6, -11, 45]).p([-15.2, 47.2, -12.4, 52.8, -13.6, 46.2]);     // zwei Hörner nach hinten
+    for (i = 0; i < tp.length; i++) {                                                      // Fledermausflügel: Fingerspitzen mit weichen Bögen dazwischen
+      w.push(tp[i][0], tp[i][1]);
+      if (i < tp.length - 1) for (j = 1; j <= 3; j++) {
+        t = j / 4; cx = (tp[i][0] + tp[i + 1][0]) / 2 * .55 + wr[0] * .45; cy = (tp[i][1] + tp[i + 1][1]) / 2 * .55 + wr[1] * .45;
+        w.push((1 - t) * (1 - t) * tp[i][0] + 2 * (1 - t) * t * cx + t * t * tp[i + 1][0], (1 - t) * (1 - t) * tp[i][1] + 2 * (1 - t) * t * cy + t * t * tp[i + 1][1]);
+      }
+    }
+    w.push(17, 40, 11.6, 28.8); B.p(w);
+    B.ln([.4, 29.6, wr[0], wr[1]]); for (i = 0; i < tp.length; i++) B.ln([wr[0], wr[1], tp[i][0], tp[i][1]]);   // Flügelknochen
+    B.lit(-19.2, 44.2, 1.5, 1.1);
   }
   dragonB.union = 1;
   LM.lissabon = function (B) {                                   // Torre de Belém + Brücke des 25. April
@@ -1153,8 +1257,8 @@
   LM.algier = function (B) {                                     // Maqam Echahid: drei hohe Betonblätter auf einem Sockel mit ewiger Flamme
     var L = [[0, 8, 94, 9, 0], [-9.5, 8, 74, 8.4, .1], [9.5, 8, 74, 8.4, -.1]], i, l;
     B.r(-44, 0, 88, 3).r(-38, 3, 76, 3).r(-30, 6, 60, 2);
-    for (i = 0; i < 3; i++) { l = L[i]; B.p(lens(l[0], l[1], l[2], l[3], l[4], .85)); }
-    for (i = 0; i < 3; i++) { l = L[i]; B.ln(closed(lens(l[0], l[1], l[2], l[3], l[4], .85))); bands(B, l[0], l[1], l[2], l[3], l[4], .85, i ? 5 : 7); }
+    for (i = 0; i < 3; i++) { l = L[i]; B.p(lensP(l[0], l[1], l[2], l[3], l[4], .85)); }
+    for (i = 0; i < 3; i++) { l = L[i]; B.ln(closed(lensP(l[0], l[1], l[2], l[3], l[4], .85))); bands(B, l[0], l[1], l[2], l[3], l[4], .85, i ? 5 : 7); }
     B.p([-3.2, 8, -1.4, 13, 0, 16, 1.4, 13, 3.2, 8]).lit(-26, 3.4, 2.4, 2).lit(-14, 3.4, 2.4, 2).lit(12, 3.4, 2.4, 2).lit(24, 3.4, 2.4, 2);
   };
 
@@ -1172,7 +1276,6 @@
       B.c(x + 7.6, rim(x + 7.6) - 2, 3.8, 16).flr(x + 5.7, rim(x + 7.6) - 2, 3.8, 16).arch(x + 7.6, rim(x + 7.6) + 8, 1.9, 4.2).tri(x + 7.6, rim(x + 7.6) + 14, 4.4, 3.6);
     }
     B.p([16, 12, 25, 12, 23, 30, 18, 30]).flr(16.4, 12.4, 8, 17).tri(21, 30, 9, 6).ln([21, 36, 34, 49]).ln([21, 36, 8, 23]).ln([21, 36, 34, 23]).ln([21, 36, 8, 49]).ln([26.5, 42.5, 30, 38.6]).ln([15.5, 29.5, 12, 33.6]).circ(21, 36, 1.5);
-    B.ln([-12, 30, -4, 24, -14, 19, -5, 12, -15, 8, -6, 3]);
   };
   LM.santorin.flA = .62;
 
@@ -1182,7 +1285,7 @@
       B.p([-98, 0, -92, 8, -86, 20, -80, 34, -74, 44, -68, 48, -62, 44, -58, 34, -54, 22, -50, 0]);
       B.p([-64, 0, -60, 12, -56, 26, -52, 40, -48, 54, -46, 62, -40, 64, -10, 65, 20, 64, 40, 62, 46, 58, 50, 46, 54, 32, 60, 18, 66, 8, 72, 0]);
       B.p([64, 0, 72, 10, 78, 24, 84, 38, 88, 46, 92, 40, 96, 28, 102, 14, 108, 0]);
-      for (i = 0; i < 17; i++) { x = -46 + i * 6.3; B.ln([x, 63.6 - (i % 2) * 2.4, x + (i % 3 - 1) * 1.8, 47 - (i % 4) * 4.6]); }
+      for (i = 0; i < 14; i++) { x = -44 + i * 6.3; B.ln([x, 61.4 - (i % 2) * 2.4, x + (i % 3 - 1) * 1.8, 47 - (i % 4) * 4.6]); }
       B.ln([-84, 24, -78, 34, -74, 24]).ln([-92, 12, -86, 22]).ln([66, 10, 72, 22, 78, 30]).ln([-60, 8, -44, 58]);
       B.p(cl).fl(cl);
       for (i = 0; i < 9; i++) B.lit(-42 + i * 6.2 + (i % 2) * 2, 1.4 + (i % 3) * 1.6, 1.6, 1.6);
@@ -1200,9 +1303,9 @@
 
   LM.mexiko = function (B) {                                     // Engel der Unabhängigkeit + Torre Latinoamericana
     B.r(-24, 0, 48, 4).r(-19, 4, 38, 4).r(-14, 8, 28, 4).r(-9, 12, 18, 11).c(-12, 23, 4, 6).c(12, 23, 4, 6).s(0, [3.4, 23, 2.9, 66, 0, 66]).s(0, [2.9, 66, 5.4, 68.4, 5.4, 71, 3.6, 73, 0, 73]).r(-3, 73, 6, 3);
-    B.tube(0, 76, 0, 89, 3.8).circ(0, 91.4, 1.8);
-    B.p([1.5, 80, 6, 82, 10.6, 88, 13.6, 97, 9.6, 94.4, 10.4, 100, 6.2, 95.2, 5.6, 101, 2.6, 93]).p([-1.5, 80, -6, 82, -10.6, 88, -13.6, 97, -9.6, 94.4, -10.4, 100, -6.2, 95.2, -5.6, 101, -2.6, 93]);
-    B.tube(-1, 86, -4.4, 98, 1.3).arcLn(-4.8, 100.8, 2.8, 2.8, 0, 2 * PI).ln([1, 85, 5, 79]);
+    B.p([-3.8, 76, 3.8, 76, 2, 84, -2, 84]).tube(0, 82, 0, 90.4, 3.8).circ(0, 91.6, 1.8);
+    B.p([.8, 84, 5.6, 85.4, 10.6, 89.4, 13.8, 96.4, 9.8, 93.8, 11, 99.4, 7.4, 94.2, 6, 97, 3.7, 92.4]).p([-.8, 84, -5.6, 85.4, -10.6, 89.4, -13.8, 96.4, -9.8, 93.8, -11, 99.4, -7.4, 94.2, -6, 97, -3.7, 92.4]);
+    B.tube(-1, 86, -4.2, 97.6, 1.5).arcLn(-4.6, 100.2, 2.6, 2.6, 0, 2 * PI);
     B.c(40, 0, 13, 52).c(40, 52, 9, 8).s(40, [4.6, 60, 3.4, 70, 0, 76]).c(40, 76, .9, 24).c(54, 0, 8, 26).lit(37, 20, 2.4, 3).lit(42, 20, 2.4, 3).lit(37, 38, 2.4, 3).lit(42, 38, 2.4, 3);
   };
   LM.mexiko.win = [34, 3, 46, 50, .5];
@@ -1216,7 +1319,7 @@
   LM.colombo = function (B) {                                    // Lotus-Turm (Blütenknospe) + Welthandelszentrum
     var i, pet = [[0, 40, 11, 0], [0, 34, 10, .4], [0, 34, 10, -.4], [0, 25, 9, .78], [0, 25, 9, -.78]];
     B.r(-12, 0, 24, 4).s(0, [2.8, 4, 1.5, 60, 0, 60]).tube(0, 60, 0, 64, 5);
-    for (i = 0; i < pet.length; i++) { B.p(lens(pet[i][0], 60, pet[i][1], pet[i][2], pet[i][3], .7)); B.ln(closed(lens(pet[i][0], 60, pet[i][1], pet[i][2], pet[i][3], .7))); }
+    for (i = 0; i < pet.length; i++) { B.p(lensP(pet[i][0], 60, pet[i][1], pet[i][2], pet[i][3], .7)); B.ln(closed(lensP(pet[i][0], 60, pet[i][1], pet[i][2], pet[i][3], .7))); }
     B.ell(0, 60, 6.4, 2).ln([0, 100, 0, 114]).lit(-1, 66, 2, 6);
     B.c(-34, 0, 11, 56).c(-34, 56, 6, 5).c(-34, 61, .8, 8).c(-22, 0, 8, 44).lit(-36.6, 20, 2.4, 3).lit(-32, 20, 2.4, 3).lit(-36.6, 36, 2.4, 3).lit(-32, 36, 2.4, 3);
   };
@@ -1430,6 +1533,218 @@
     }
   }
 
+  /* ---------- Die Oase (Finale): Sonnenuntergang über einer stillen Lagune ---------- */
+  function oasTri(g, ax, ay, bx, by, cx, cy) {                     // Dreieck immer in gleicher Umlaufrichtung (sonst löschen sich Überlappungen beim Füllen aus)
+    g.moveTo(ax, ay);
+    if ((bx - ax) * (cy - ay) - (cx - ax) * (by - ay) < 0) { g.lineTo(cx, cy); g.lineTo(bx, by); } else { g.lineTo(bx, by); g.lineTo(cx, cy); }
+    g.closePath();
+  }
+  function oasFrond(g, r, cx, cy, an, Lf, M) {                     // ein Palmwedel: Rippe im Bogen, links und rechts schmale Fiedern, die zur Spitze hin hängen; alles in den offenen Pfad
+    var dxa = Math.cos(an), dya = -Math.sin(an), dr = Lf * (.28 + .5 * Math.abs(dxa)), qx = cx + dxa * Lf * .94, qy = cy + dya * Lf * .94 + dr, kx = cx + dxa * Lf * .56, ky = cy + dya * Lf * .56 - Lf * .15,
+        j, s, t, u, mx, my, tx, ty, l, lf, a2, cs, sn, lx, ly, wb = Lf * .0125, rw = Lf * .018, P = [];
+    for (j = 0; j <= 10; j++) { t = j / 10; u = 1 - t; P.push([u * u * cx + 2 * u * t * kx + t * t * qx, u * u * cy + 2 * u * t * ky + t * t * qy]); }
+    for (j = 0; j < 10; j++) oasTri(g, P[j][0], P[j][1] - rw * (1 - j / 10), P[j + 1][0], P[j + 1][1] - rw * (1 - (j + 1) / 10), P[j][0], P[j][1] + rw * (1 - j / 10));
+    for (j = 1; j <= M; j++) {
+      t = .06 + .92 * (j - .5) / M; u = 1 - t; mx = u * u * cx + 2 * u * t * kx + t * t * qx; my = u * u * cy + 2 * u * t * ky + t * t * qy;
+      tx = 2 * u * (kx - cx) + 2 * t * (qx - kx); ty = 2 * u * (ky - cy) + 2 * t * (qy - ky); l = Math.sqrt(tx * tx + ty * ty) || 1; tx /= l; ty /= l;
+      lf = Lf * .36 * (.2 + .8 * Math.sin(Math.PI * Math.pow(t, .6))) * (1 - .28 * t) * (.88 + r() * .24);
+      for (s = -1; s <= 1; s += 2) {
+        a2 = s * (1.12 - .62 * t + (r() - .5) * .16); cs = Math.cos(a2); sn = Math.sin(a2); lx = tx * cs - ty * sn; ly = tx * sn + ty * cs;
+        oasTri(g, mx - tx * wb, my - ty * wb, mx + tx * wb, my + ty * wb, mx + lx * lf, my + ly * lf + lf * .42);
+      }
+    }
+    return [cx, cy, kx, ky, qx, qy, dxa];
+  }
+  function oasPalm(G, x, by, h, lean, seed, col, rim, rimA, sd, fs) { // Palme: geschwungener Stamm, Krone aus Wedeln, Randlicht zur Sonne (sd = +1 rechts, -1 links)
+    var g = G.g, r = rng(seed), i, k, t, N = 22, x3 = x + lean, y3 = by - h, Lp = [], Rp = [], ex = [x, x - lean * .14, x + lean * .92, x3], ey = [by, by - h * .36, by - h * .72, y3],
+        hc = Math.min(h, W * .78), M = hc < 90 * D ? 7 : hc < 200 * D ? 12 : 18, ribs = [];
+    function bez(a, tt) { var q = 1 - tt; return q * q * q * a[0] + 3 * q * q * tt * a[1] + 3 * q * tt * tt * a[2] + tt * tt * tt * a[3]; }
+    function dbz(a, tt) { var q = 1 - tt; return 3 * q * q * (a[1] - a[0]) + 6 * q * tt * (a[2] - a[1]) + 3 * tt * tt * (a[3] - a[2]); }
+    for (i = 0; i <= N; i++) {
+      t = i / N; var px = bez(ex, t), py = bez(ey, t), tx = dbz(ex, t), ty = dbz(ey, t), l = Math.sqrt(tx * tx + ty * ty) || 1, hw = h * (.02 - .0085 * t) + h * .02 * Math.exp(-t * 13);
+      Lp.push(px + ty / l * hw, py - tx / l * hw); Rp.push(px - ty / l * hw, py + tx / l * hw);
+    }
+    g.beginPath(); g.moveTo(Lp[0], Lp[1]); for (i = 2; i < Lp.length; i += 2) g.lineTo(Lp[i], Lp[i + 1]); for (i = Rp.length - 2; i >= 0; i -= 2) g.lineTo(Rp[i], Rp[i + 1]); g.closePath();
+    g.fillStyle = css(col); g.fill();
+    var E = sd > 0 ? Rp : Lp;                                       // Kante zur Sonne: schmales goldenes Randlicht
+    g.lineJoin = 'round'; g.lineCap = 'round'; g.beginPath(); g.moveTo(E[0], E[1]); for (i = 2; i < E.length; i += 2) g.lineTo(E[i], E[i + 1]);
+    g.strokeStyle = css(rim, rimA * .2); g.lineWidth = 4 * D; g.stroke(); g.strokeStyle = css(rim, rimA); g.lineWidth = Math.max(1, 1.3 * D); g.stroke();
+    var angs = [170, 148, 126, 104, 82, 60, 38, 16, -6, 192, 212], sc = [.96, 1.04, 1, .8, .76, 1, 1.04, 1, .92, .88, .8];
+    g.fillStyle = css(col); g.beginPath();
+    for (k = 0; k < angs.length; k++) ribs.push(oasFrond(g, r, x3, y3, (angs[k] + (r() - .5) * 10) * Math.PI / 180, hc * (.3 + r() * .04) * sc[k] * (fs || 1), M));
+    var hh0 = h; h = hc; var cc = [[-.016, .03, .013], [.015, .034, .012], [0, .05, .012]];                  // Kokosnüsse: kleines Büschel unter der Krone
+    for (k = 0; k < cc.length; k++) { g.moveTo(x3 + (cc[k][0] + cc[k][2]) * h, y3 + cc[k][1] * h); g.arc(x3 + cc[k][0] * h, y3 + cc[k][1] * h, cc[k][2] * h, 0, 6.2832); }
+    g.fill(); h = hh0;
+    if (rimA > 0) {                                                  // Randlicht entlang der Rippen der Wedel, die zur Sonne zeigen
+      g.beginPath();
+      for (k = 0; k < ribs.length; k++) { if (ribs[k][6] * sd <= 0) continue; g.moveTo(ribs[k][0], ribs[k][1]); g.quadraticCurveTo(ribs[k][2], ribs[k][3] - D, ribs[k][4], ribs[k][5] - D); }
+      g.strokeStyle = css(rim, rimA * .16); g.lineWidth = 4 * D; g.stroke(); g.strokeStyle = css(rim, rimA * .75); g.lineWidth = Math.max(1, 1.1 * D); g.stroke();
+    }
+  }
+  function oasDune(G, amp, waves, seed, top, bot, rim, rimA, a) {  // weiche Düne mit Randlicht am Kamm; a = Deckkraft (Dunst)
+    var g = G.g, r = rng(seed), p1 = r() * 6.28, p2 = r() * 6.28, k1 = 6.2832 * waves / W, k2 = k1 * 2.4, base = hz + 1, x, st = 6 * D, ys = [], xs = [], y;
+    for (x = -10; x <= W + 10 + st; x += st) { y = base - amp * (.5 + .3 * Math.sin(x * k1 + p1) + .15 * Math.sin(x * k2 + p2) + .05 * Math.sin(x * k2 * 2.9 + p1)); xs.push(x); ys.push(y); }
+    g.globalAlpha = a; g.beginPath(); g.moveTo(-10, base + 2); for (x = 0; x < xs.length; x++) g.lineTo(xs[x], ys[x]); g.lineTo(W + 10, base + 2); g.closePath();
+    g.fillStyle = vgrad(g, base - amp * 1.2, base, [[0, css(top)], [1, css(bot)]]); g.fill(); g.globalAlpha = 1;
+    g.beginPath(); for (x = 0; x < xs.length; x++) { if (!x) g.moveTo(xs[x], ys[x]); else g.lineTo(xs[x], ys[x]); }
+    g.lineJoin = 'round'; g.strokeStyle = css(rim, rimA * .2); g.lineWidth = 5 * D; g.stroke(); g.strokeStyle = css(rim, rimA); g.lineWidth = Math.max(1, 1.3 * D); g.stroke();
+    return function (px) { var i = Math.max(0, Math.min(xs.length - 1, Math.round((px + 10) / st))); return ys[i]; };
+  }
+  function oasBank(G, side, wFrac, hTop, col, rim, seed) {         // Uferböschung vorn in der Ecke (nach der Spiegelung gezeichnet)
+    var g = G.g, x0 = side < 0 ? -10 : W + 10, x1 = side < 0 ? W * wFrac : W * (1 - wFrac), n = 16, i, t, x, y, pts = [];
+    for (i = 0; i <= n; i++) {
+      t = i / n; x = x0 + (x1 - x0) * t; y = H - (H - hTop) * Math.pow(1 - t, .62) * (1 + .06 * Math.sin(t * 9 + seed)) + 2;
+      pts.push([x, Math.min(H + 2, y)]);
+    }
+    g.beginPath(); g.moveTo(x0, H + 4); for (i = 0; i < pts.length; i++) g.lineTo(pts[i][0], pts[i][1]); g.lineTo(x1, H + 4); g.closePath();
+    g.fillStyle = vgrad(g, hTop, H, [[0, css(mix(col, rim, .1))], [1, css(mix(col, [0, 0, 0], .4))]]); g.fill();
+    g.beginPath(); for (i = 0; i < pts.length; i++) { if (!i) g.moveTo(pts[i][0], pts[i][1]); else g.lineTo(pts[i][0], pts[i][1]); }
+    g.lineJoin = 'round'; g.strokeStyle = css(rim, .12); g.lineWidth = 6 * D; g.stroke(); g.strokeStyle = css(rim, .5); g.lineWidth = Math.max(1, 1.3 * D); g.stroke();
+    return pts;
+  }
+  function oasReeds(G, xa, xb, by, hMax, n, seed, col, rim) {      // Schilf mit einzelnen Rohrkolben, eine gemeinsame Fläche
+    var g = G.g, r = rng(seed), i, x, h, ln, w, cat = [];
+    g.beginPath();
+    for (i = 0; i < n; i++) {
+      x = xa + (xb - xa) * (i + r() * .8) / n; h = hMax * (.45 + r() * .55); ln = (r() - .5) * h * .34; w = h * .022 + D;
+      g.moveTo(x - w, by + 2 * D); g.quadraticCurveTo(x - w * .5 + ln * .3, by - h * .55, x + ln, by - h); g.quadraticCurveTo(x + w * .5 + ln * .3, by - h * .55, x + w, by + 2 * D); g.closePath();
+      if (r() < .3) cat.push([x + ln * .94, by - h * .84, w, h]);
+    }
+    g.fillStyle = css(col); g.fill();
+    for (i = 0; i < cat.length; i++) { g.beginPath(); g.ellipse(cat[i][0], cat[i][1], cat[i][2] * 1.7, cat[i][3] * .07, 0, 0, 6.2832); g.fill(); }
+  }
+  function oasLotus(G, x, y, s, seed) {                            // Seerose auf dem Wasser: Blatt, Blüte, Wellenringe
+    var g = G.g, i, an, len, bx = x, by = y - s * .12, sA, cA, gr;
+    g.strokeStyle = 'rgba(255,226,170,.2)'; g.lineWidth = Math.max(1, D); g.beginPath(); g.ellipse(x, y + s * .06, s * 2.5, s * .66, 0, 0, 6.2832); g.stroke();
+    g.strokeStyle = 'rgba(255,226,170,.1)'; g.beginPath(); g.ellipse(x, y + s * .06, s * 3.1, s * .82, 0, 0, 6.2832); g.stroke();
+    g.fillStyle = 'rgba(0,18,30,.35)'; g.beginPath(); g.ellipse(x + s * .1, y + s * .1, s * 1.8, s * .5, 0, 0, 6.2832); g.fill();
+    g.beginPath(); g.moveTo(x, y); g.ellipse(x, y, s * 1.7, s * .46, 0, .22, 6.2832 - .12); g.closePath();            // Blatt mit Einschnitt
+    g.fillStyle = vgrad(g, y - s * .5, y + s * .5, [[0, '#2fa58a'], [1, '#0b4a52']]); g.fill();
+    g.strokeStyle = 'rgba(190,255,225,.45)'; g.lineWidth = Math.max(1, D); g.beginPath(); g.ellipse(x, y, s * 1.7, s * .46, 0, 3.3, 6.0); g.stroke();
+    gr = g.createRadialGradient(bx, by - s * .6, 0, bx, by - s * .6, s * 2.4); gr.addColorStop(0, 'rgba(255,150,205,.34)'); gr.addColorStop(1, 'rgba(255,150,205,0)');
+    g.save(); g.globalCompositeOperation = 'lighter'; g.fillStyle = gr; g.fillRect(bx - s * 2.4, by - s * 3, s * 4.8, s * 4.8); g.restore();
+    var order = [-3, 3, -2, 2, -1, 1, 0];
+    for (i = 0; i < order.length; i++) {                           // sieben Blütenblätter, hintere zuerst
+      an = order[i] * .3; len = s * (1.7 - Math.abs(order[i]) * .16); sA = Math.sin(an); cA = Math.cos(an);
+      var tx = bx + sA * len, ty = by - cA * len * .98, wd = s * (.46 - Math.abs(order[i]) * .03);
+      g.beginPath(); g.moveTo(bx, by); g.quadraticCurveTo(bx + sA * len * .45 + cA * wd, by - cA * len * .5 + sA * wd, tx, ty); g.quadraticCurveTo(bx + sA * len * .45 - cA * wd, by - cA * len * .5 - sA * wd, bx, by); g.closePath();
+      g.fillStyle = vgrad(g, ty, by, [[0, i < 2 ? '#ffd3e6' : '#ffe9f2'], [1, i < 4 ? '#d94b8c' : '#f06aa6']]); g.fill();
+      g.strokeStyle = 'rgba(255,255,255,.35)'; g.lineWidth = Math.max(1, D * .8); g.stroke();
+    }
+    g.fillStyle = 'rgba(255,232,150,.95)'; g.beginPath(); g.arc(bx, by - s * .1, s * .14, 0, 6.2832); g.fill();
+  }
+  function oasLive(c, t, e) {                                      // Glitzern auf dem Wasser und langsam aufsteigende Lichter (alles weich ein- und ausgeblendet)
+    var a = e.glit, L = e.lan, i, d, al, q, x, y, s, gr;
+    c.globalCompositeOperation = 'lighter';
+    if (a) for (i = 0; i < a.length; i++) {
+      d = a[i]; al = Math.sin(t * d.sp + d.ph); if (al <= 0) continue;
+      c.fillStyle = 'rgba(255,226,150,' + (al * al * d.a).toFixed(3) + ')'; c.fillRect(d.x, d.y, d.w, d.h);
+    }
+    if (L) for (i = 0; i < L.length; i++) {
+      d = L[i]; q = (t * d.v + d.p) % 1; al = Math.pow(Math.max(0, Math.sin(Math.PI * q)), 1.3); if (!(al >= .02)) continue;
+      x = d.x + Math.sin(t * d.w + d.p * 9) * d.sw + q * d.dx; y = d.y0 - q * d.rise; s = d.s * (1 - .38 * q);
+      gr = c.createRadialGradient(x, y, 0, x, y, s * 6); gr.addColorStop(0, 'rgba(255,170,80,' + (al * .5).toFixed(3) + ')'); gr.addColorStop(1, 'rgba(255,140,60,0)');
+      c.fillStyle = gr; c.fillRect(x - s * 6, y - s * 6, s * 12, s * 12);
+      c.fillStyle = 'rgba(255,190,100,' + (al * .85).toFixed(3) + ')'; c.beginPath(); c.moveTo(x - s * .62, y - s * .8); c.quadraticCurveTo(x, y - s * 1.3, x + s * .62, y - s * .8); c.lineTo(x + s * .42, y + s * .9); c.lineTo(x - s * .42, y + s * .9); c.closePath(); c.fill();
+      c.fillStyle = 'rgba(255,246,205,' + (al * .95).toFixed(3) + ')'; c.beginPath(); c.arc(x, y + s * .45, s * .36, 0, 6.2832); c.fill();
+    }
+    c.globalCompositeOperation = 'source-over';
+  }
+  function oasClouds(G, seed) {                                    // lange Streifenwolken, von unten von der Sonne angestrahlt
+    var g = G.g, r = rng(seed), i, j, yy, x0, wb, hb, bt, gr, lit, n = small ? 5 : 7;
+    for (i = 0; i < n; i++) {
+      yy = hz * (.16 + .6 * Math.pow((i + .4 + r() * .4) / n, 1.1)); lit = yy / hz; wb = W * (.22 + r() * .34); x0 = (r() * 1.05 - .1) * W; hb = hz * (.012 + r() * .016) * (.8 + lit);
+      for (j = 0; j < 2; j++) {
+        bt = lens(g, x0 + j * wb * .25, x0 + wb * (.8 + j * .3), yy + j * hb * .6, hb * (1 - j * .3), .8, i * 3 + j, 1, .5);
+        gr = g.createLinearGradient(0, yy - hb, 0, yy + hb * .7);
+        gr.addColorStop(0, 'rgba(120,70,150,' + (.1 + .16 * lit).toFixed(3) + ')'); gr.addColorStop(.6, 'rgba(240,120,130,' + (.3 + .3 * lit).toFixed(3) + ')'); gr.addColorStop(1, 'rgba(255,200,130,' + (.45 + .45 * lit).toFixed(3) + ')');
+        g.fillStyle = gr; g.fill();
+      }
+    }
+  }
+  function* oasisGen(G, e) {
+    var g = G.g, T = G.T, wide = W >= H * 1.1, R = hz * .19, sx = vx - W * .02, sy = hz - R * .82, i, j, k, rs, x, y, a, gr,
+        col = [18, 10, 38], colM = [34, 20, 62], rim = [255, 214, 140], sdx = function (px) { return px < sx ? 1 : -1; };
+    // 1 Himmel und Sterne
+    skyBake(G, e); flush(G); yield 1;
+    // 2 Wolken, Sonne, weiche Strahlen
+    oasClouds(G, e.seed + 2);
+    gr = g.createRadialGradient(sx, sy, R * .6, sx, sy, hz * 1.25); gr.addColorStop(0, 'rgba(255,214,140,.5)'); gr.addColorStop(.3, 'rgba(255,150,100,.2)'); gr.addColorStop(1, 'rgba(255,120,110,0)');
+    g.fillStyle = gr; g.fillRect(0, 0, W, hz + 2);
+    var rw = Math.max(40, Math.round(W / 8)), rh = Math.max(24, Math.round(hz / 8)), rc = document.createElement('canvas'), rg = rc.getContext('2d'), kx = rw / W, ky = rh / hz;
+    rc.width = rw; rc.height = rh; rs = rng(e.seed + 3); rg.globalCompositeOperation = 'lighter';
+    for (i = 0; i < 9; i++) {                                      // Lichtstrahlen auf kleiner Fläche gezeichnet und weich hochgezogen
+      a = (-172 + i * 20.5 + (rs() - .5) * 8) * Math.PI / 180; var wA = (1.6 + rs() * 2.6) * Math.PI / 180, Lr = hz * (1 + rs() * .5) * ky, al = .05 + rs() * .05, X = sx * kx, Y = sy * ky,
+          gg = rg.createRadialGradient(X, Y, R * ky, X, Y, Lr); gg.addColorStop(0, 'rgba(255,224,160,' + al.toFixed(3) + ')'); gg.addColorStop(1, 'rgba(255,224,160,0)');
+      rg.fillStyle = gg; rg.beginPath(); rg.moveTo(X, Y); rg.lineTo(X + Math.cos(a - wA) * Lr, Y + Math.sin(a - wA) * Lr); rg.lineTo(X + Math.cos(a + wA) * Lr, Y + Math.sin(a + wA) * Lr); rg.closePath(); rg.fill();
+    }
+    g.save(); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.globalCompositeOperation = 'lighter'; g.drawImage(rc, 0, 0, W, hz); g.restore();
+    gr = g.createRadialGradient(sx, sy, R * .3, sx, sy, R * 5); gr.addColorStop(0, 'rgba(255,236,170,.7)'); gr.addColorStop(.25, 'rgba(255,190,110,.32)'); gr.addColorStop(1, 'rgba(255,150,100,0)');
+    g.fillStyle = gr; g.fillRect(sx - R * 5, sy - R * 5, R * 10, R * 10);
+    gr = g.createRadialGradient(sx - R * .25, sy - R * .3, 0, sx, sy, R); gr.addColorStop(0, '#fffbe6'); gr.addColorStop(.55, '#ffe49a'); gr.addColorStop(1, '#ffb350');
+    g.fillStyle = gr; g.beginPath(); g.arc(sx, sy, R, 0, 6.2832); g.fill();
+    birds(G, wide ? sx + R * 2.7 : W * .3, wide ? sy - R * 1.9 : hz * .5, 7, R * .13, e.seed + 7, [44, 24, 66]);
+    flush(G); yield 2;
+    // 3 ferne Dünen mit Dunst
+    oasDune(G, hz * .085, 2.0, e.seed + 11, [214, 118, 138], [255, 176, 118], [255, 226, 170], .55, .9);
+    oasDune(G, hz * .062, 2.9, e.seed + 12, [140, 72, 134], [206, 100, 124], [255, 214, 150], .5, .95);
+    var duneY = oasDune(G, hz * .046, 4.1, e.seed + 13, [56, 34, 100], [84, 44, 104], [255, 210, 140], .5, 1);
+    flush(G); yield 3;
+    // 4 ferner Palmenhain auf der Düne
+    rs = rng(e.seed + 21);
+    for (i = 0; i < 8; i++) { x = W * (.1 + i * .115 + (rs() - .5) * .05); if (wide && x < W * .3) continue; oasPalm(G, x, duneY(x) + 3 * D, hz * (.075 + rs() * .05), (rs() - .5) * hz * .03, e.seed + 40 + i, [46, 26, 82], rim, .45, sdx(x)); }
+    flush(G); yield 4;
+    // 5 Insel in der Lagune
+    var ix = vx + W * (wide ? .13 : .2), iw = W * (wide ? .1 : .2), iy = hz + 3 * D;
+    g.beginPath(); g.moveTo(ix - iw, iy + 3 * D); g.quadraticCurveTo(ix - iw * .6, iy - hz * .018, ix - iw * .1, iy - hz * .026); g.quadraticCurveTo(ix + iw * .5, iy - hz * .03, ix + iw, iy + 3 * D); g.closePath();
+    g.fillStyle = css(colM); g.fill(); g.strokeStyle = css(rim, .55); g.lineWidth = Math.max(1, 1.3 * D); g.stroke();
+    oasPalm(G, ix - iw * .28, iy - hz * .016, hz * .36, -hz * .05, e.seed + 61, colM, rim, .6, sdx(ix));
+    oasPalm(G, ix + iw * .34, iy - hz * .02, hz * .26, hz * .04, e.seed + 62, colM, rim, .6, sdx(ix));
+    oasReeds(G, ix - iw * .9, ix + iw * .9, iy, hz * .05, 12, e.seed + 64, colM, rim);
+    flush(G); yield 5;
+    // 6 Wasser und linkes Ufer mit Palmen
+    floorGrad(G);
+    var lx = W * (wide ? .1 : .07), ly = hz + 2 * D, lw = W * (wide ? .1 : .18);
+    g.beginPath(); g.moveTo(lx - lw, ly + 3 * D); g.quadraticCurveTo(lx - lw * .3, ly - hz * .022, lx + lw * .1, ly - hz * .02); g.quadraticCurveTo(lx + lw * .7, ly - hz * .018, lx + lw, ly + 3 * D); g.closePath();
+    g.fillStyle = css(colM); g.fill(); g.strokeStyle = css(rim, .5); g.lineWidth = Math.max(1, 1.3 * D); g.stroke();
+    oasPalm(G, lx + lw * .1, ly - hz * .016, hz * .46, hz * .07, e.seed + 71, colM, rim, .5, 1);
+    oasReeds(G, lx - lw * .8, lx + lw * .8, ly, hz * .045, 10, e.seed + 73, colM, rim);
+    flush(G); yield 6;
+    // 7 Spiegelung
+    reflect(G, true, 0); flush(G); yield 7;
+    reflect(G, true, 1); flush(G); yield 8;
+    // 8 Wasserglanz: türkis nahe dem Ufer, weiche Spiegelsäule der Sonne, Wellen, Seerosen
+    floorFx(G);
+    g.save(); g.globalCompositeOperation = 'lighter';
+    gr = g.createLinearGradient(0, hz, 0, hz + (H - hz) * .5); gr.addColorStop(0, 'rgba(60,220,200,.26)'); gr.addColorStop(1, 'rgba(60,220,200,0)'); g.fillStyle = gr; g.fillRect(0, hz, W, (H - hz) * .5);
+    var hh = H - hz;
+    g.translate(sx, hz); g.scale(1, hh / (R * 2.8)); gr = g.createRadialGradient(0, 0, 0, 0, 0, R * 2.8); gr.addColorStop(0, 'rgba(255,226,150,.56)'); gr.addColorStop(.3, 'rgba(255,190,120,.22)'); gr.addColorStop(1, 'rgba(255,170,120,0)');
+    g.fillStyle = gr; g.fillRect(-R * 2.8, 0, R * 5.6, R * 2.8); g.setTransform(1, 0, 0, 1, 0, 0);
+    g.translate(sx, hz); g.scale(1, hh / (R * 1.3)); gr = g.createRadialGradient(0, 0, 0, 0, 0, R * 1.3); gr.addColorStop(0, 'rgba(255,244,200,.46)'); gr.addColorStop(1, 'rgba(255,230,160,0)');
+    g.fillStyle = gr; g.fillRect(-R * 1.3, 0, R * 2.6, R * 1.3);
+    g.restore();
+    rs = rng(e.seed + 81); e.glit = [];
+    var nG = small ? 80 : 170, dp, cw;
+    for (i = 0; i < nG; i++) {
+      dp = Math.pow(rs(), 1.5); y = hz + 4 * D + dp * (H - hz - 8 * D); cw = R * (.7 + 2.2 * dp);
+      e.glit.push({ x: sx + (rs() - .5) * 2 * cw * Math.pow(rs(), .6), y: y, w: (5 + rs() * 16) * D * (.4 + dp * 2.2), h: Math.max(1, (.8 + rs() * .8) * D * (.55 + dp * 1.5)), sp: .6 + rs() * 2.2, ph: rs() * 6.28, a: .16 + rs() * .4 });
+    }
+    e.lan = []; var nL = small ? 5 : 8;
+    for (i = 0; i < nL; i++) e.lan.push({ x: W * (.1 + rs() * .78), y0: hz * (.98 + rs() * .1), rise: hz * (.75 + rs() * .3), v: .022 + rs() * .016, p: rs(), w: .5 + rs() * .6, sw: (6 + rs() * 10) * D, dx: (rs() - .35) * 40 * D, s: (8 + rs() * 5) * D });
+    var lot = wide ? [[.5, .34, 1], [.64, .56, 1.5], [.42, .72, 2], [.78, .76, 2.2], [.58, .9, 2.7]] : [[.3, .26, 1], [.68, .46, 1.5], [.44, .62, 2.1], [.78, .78, 2.5], [.28, .86, 2.8]];
+    for (i = 0; i < lot.length; i++) oasLotus(G, W * lot[i][0], hz + (H - hz) * lot[i][1], 7 * D * lot[i][2] * (wide ? 1 : .9) * Math.min(1.5, H / 900 + .3), e.seed + 90 + i);
+    flush(G); yield 9;
+    // 9 Vordergrund: Böschungen mit grossen Palmen und Schilf
+    oasBank(G, 1, wide ? .2 : .36, H * (wide ? .88 : .93), colM, rim, e.seed + 101); oasBank(G, -1, wide ? .13 : .28, H * (wide ? .93 : .95), colM, rim, e.seed + 102);
+    oasPalm(G, W * (wide ? .955 : .93), H * (wide ? .9 : .94), H * (wide ? .72 : .66), -W * .06, e.seed + 111, col, rim, .55, -1);
+    oasPalm(G, W * (wide ? .905 : .86), H * (wide ? .94 : .97), H * (wide ? .44 : .44), -W * .035, e.seed + 112, col, rim, .55, -1);
+    oasPalm(G, W * (wide ? .03 : .07), H * (wide ? .95 : .96), H * (wide ? .56 : .6), W * .05, e.seed + 113, col, rim, .5, 1);
+    oasReeds(G, W * (wide ? .83 : .68), W * 1.01, H * (wide ? .93 : .97), H * .07, 20, e.seed + 114, col, rim);
+    oasReeds(G, -W * .01, W * (wide ? .12 : .3), H * (wide ? .96 : .98), H * .065, 16, e.seed + 115, col, rim);
+    flush(G); yield 10;
+    atmos(G); e.done = true; yield 11;
+  }
+
   /* ---------- Farbwelten (aus Farbtönen berechnet) ---------- */
   function hmix(a, b, t) { var d = ((b - a + 540) % 360) - 180; return a + d * t; }
   function hh(h, s, l) { return hsl2rgb([(((h % 360) + 360) % 360) / 360, clamp(s, 0, 1), clamp(l, 0, 1)]); }
@@ -1452,109 +1767,93 @@
     };
   }
 
-  /* ---------- Die Reise: Welt 1 bis 99 (je ein Ort), Welt 0 = Neon-Metropole, Welt 100 = Oase ---------- */
-  // Q(de, en, Wahrzeichen | alte Welt, Palette, { Gelände, Skyline [Höhe, Stil], Vordergrund, Teilchen, Himmelskörper, Wasser, Nordlicht, Farbverschiebung })
+  /* ---------- Die Reise: die Hauptstädte der 83 Länder im Spiel (Welt 0 bis 82), danach die Oase (Welt 83) ---------- */
+  // Q(de, en, Wahrzeichen | alte Welt, Palette, { kk: Nummer in der alten Liste (bestimmt Zufall und Seite, damit jede Welt unverändert aussieht), Gelände, Skyline [Höhe, Stil], Vordergrund, Teilchen, Himmelskörper, Wasser, Nordlicht, Farbverschiebung })
   var PLACES = [];
   function Q(de, en, lm, pal, o) { var p = o || {}; p.de = de; p.en = en; p.lm = lm; p.pal = pal; PLACES.push(p); }
-  Q('Bern', 'Bern', 'bern', 'twilight', { ter: 'alps', sk: [.07], nr: 'low', pt: 'snow', body: 'moon' });
-  Q('Vaduz', 'Vaduz', 'vaduz', 'ember', { ter: 'mount', nr: 'pines', body: 'sun' });
-  Q('Zermatt', 'Zermatt', 3);
-  Q('Wien', 'Vienna', 'wien', 'rose', { ter: 'hills', sk: [.1, 'spire'], nr: 'low', pt: 'sparkle', body: 'moon' });
-  Q('Prag', 'Prague', 'prag', 'gold', { ter: 'hills2', sk: [.12], nr: 'low', body: 'sun' });
-  Q('Berlin', 'Berlin', 'berlin', 'cobalt', { ter: 'far', sk: [.14, 'tier'], nr: 'city', body: 'moon' });
-  Q('Warschau', 'Warsaw', 'warschau', 'crimson', { ter: 'far', sk: [.14, 'tier'], nr: 'low', body: 'sun' });
-  Q('Amsterdam', 'Amsterdam', 'amsterdam', 'teal', { ter: 'far', sk: [.08], nr: 'boats', pt: 'sparkle', body: 'moon', water: 1 });
-  Q('Brüssel', 'Brussels', 'brussels', 'violet', { ter: 'hills', sk: [.1, 'spire'], nr: 'low', body: 'sun' });
-  Q('Luxemburg', 'Luxembourg', 'luxemburg', 'amber', { ter: 'hills2', sk: [.08], nr: 'pines', pt: 'firefly', body: 'moon' , wf: .38});
-  Q('Paris', 'Paris', 4);
-  Q('London', 'London', 'london', 'steel', { ter: 'far', sk: [.16, 'tier'], nr: 'city', pt: 'sparkle', body: 'moon' });
-  Q('Dublin', 'Dublin', 'dublin', 'lime', { ter: 'hills2', sk: [.08], nr: 'hills', pt: 'firefly', body: 'sun' });
-  Q('Reykjavik', 'Reykjavik', 'reykjavik', 'mint', { ter: 'mount', nr: 'hills', pt: 'snow', au: 1 , wf: .34});
-  Q('Arktis', 'Arctic', 7);
-  Q('Oslo', 'Oslo', 'oslo', 'indigo', { ter: 'mount', sk: [.06], nr: 'pines', pt: 'snow', body: 'moon', water: 1 , sz: 1.455});
-  Q('Stockholm', 'Stockholm', 'stockholm', 'coral', { ter: 'far', sk: [.08], nr: 'boats', pt: 'sparkle', body: 'sun', water: 1 });
-  Q('Kopenhagen', 'Copenhagen', 'kopenhagen', 'azure', { ter: 'far', sk: [.08, 'spire'], nr: 'boats', pt: 'sparkle', body: 'moon', water: 1, dh: -8 , wf: .38});
-  Q('Helsinki', 'Helsinki', 'helsinki', 'sakura', { ter: 'far', sk: [.06], nr: 'pines', pt: 'snow', au: 1 , sz: 1.35, wf: .4});
-  Q('Moskau', 'Moscow', 'moskau', 'lava', { ter: 'far', sk: [.1, 'spire'], nr: 'low', pt: 'snow', body: 'moon' });
-  Q('Tallinn', 'Tallinn', 'tallinn', 'cobalt', { ter: 'far', sk: [.06, 'spire'], nr: 'low', pt: 'snow', body: 'sun', dh: -20 });
-  Q('Riga', 'Riga', 'riga', 'sunrise', { ter: 'far', sk: [.1, 'spire'], nr: 'low', pt: 'petal', body: 'moon' });
-  Q('Vilnius', 'Vilnius', 'vilnius', 'neon', { ter: 'hills2', sk: [.08, 'spire'], nr: 'low', body: 'sun' , sz: 1.45});
-  Q('Kiew', 'Kyiv', 'kiew', 'ukr', { ter: 'hills', sk: [.12], nr: 'hills', body: 'sun' });
-  Q('Bratislava', 'Bratislava', 'bratislava', 'aqua', { ter: 'hills2', sk: [.1], nr: 'low', pt: 'sparkle', body: 'moon', water: 1 });
-  Q('Budapest', 'Budapest', 'budapest', 'rose', { ter: 'hills', sk: [.12, 'spire'], nr: 'low', body: 'sun', water: 1, dh: 14 });
-  Q('Ljubljana', 'Ljubljana', 'ljubljana', 'ice', { ter: 'alps', nr: 'low', pt: 'firefly', body: 'moon' , sz: 1.35, wf: .42});
-  Q('Zagreb', 'Zagreb', 'zagreb', 'twilight', { ter: 'hills2', sk: [.09], nr: 'low', body: 'sun', dh: 24 });
-  Q('Venedig', 'Venice', 'venedig', 'rose', { ter: 'far', nr: 'gondolas', pt: 'sparkle', body: 'moon', water: 1, dh: -30 });
-  Q('Rom', 'Rome', 'rom', 'amber', { ter: 'hills', sk: [.08], nr: 'pines', body: 'sun' });
-  Q('Valletta', 'Valletta', 'valletta', 'cobalt', { ter: 'far', sk: [.06], nr: 'boats', pt: 'sparkle', body: 'moon', water: 1, dh: 20 });
-  Q('Madrid', 'Madrid', 'madrid', 'ember', { ter: 'far', sk: [.12], nr: 'city', body: 'sun', dh: -16 });
-  Q('Lissabon', 'Lisbon', 'lissabon', 'azure', { ter: 'hills2', sk: [.08], nr: 'boats', pt: 'sparkle', body: 'sun', water: 1, dh: -10 , sz: 1.35, wf: .4});
-  Q('Rabat', 'Rabat', 'rabat', 'coral', { ter: 'dunes', sk: [.05], nr: 'palms2', body: 'moon' });
-  Q('Algier', 'Algiers', 'algier', 'steel', { ter: 'hills2', sk: [.1], nr: 'palms2', pt: 'sparkle', body: 'sun', water: 1, dh: -20 , wf: .3});
-  Q('Tunis', 'Tunis', 'tunis', 'crimson', { ter: 'dunes', sk: [.05], nr: 'palms2', body: 'moon', dh: 18 });
-  Q('Sahara', 'Sahara', 'sahara', 'amber', { ter: 'dunes', nr: 'caravan', body: 'moon', sf: 1.2, dh: -12 });
-  Q('Kairo', 'Cairo', 1);
-  Q('Athen', 'Athens', 'athen', 'sunrise', { ter: 'hills', sk: [.1], nr: 'low', pt: 'sparkle', body: 'sun', dh: -20 });
-  Q('Santorin', 'Santorini', 'santorin', 'aqua', { ter: 'far', nr: 'boats', pt: 'sparkle', body: 'sun', water: 1 , sz: 1.35, wf: .4});
-  Q('Istanbul', 'Istanbul', 'istanbul', 'violet', { ter: 'hills', sk: [.1, 'spire'], nr: 'boats', pt: 'sparkle', body: 'moon', water: 1, dh: 24 , wf: .4});
-  Q('Ankara', 'Ankara', 'ankara', 'ember', { ter: 'hills2', sk: [.1], nr: 'low', body: 'sun', dh: 24 });
-  Q('Sofia', 'Sofia', 'sofia', 'indigo', { ter: 'mount', sk: [.08], nr: 'low', pt: 'firefly', body: 'moon', dh: 20 });
-  Q('Bukarest', 'Bucharest', 'bukarest', 'twilight', { ter: 'far', sk: [.14, 'tier'], nr: 'city', body: 'sun', dh: -26 });
-  Q('Belgrad', 'Belgrade', 'belgrad', 'gold', { ter: 'far', sk: [.1], nr: 'boats', body: 'moon', water: 1, dh: -16 });
-  Q('Sarajevo', 'Sarajevo', 'sarajevo', 'ice', { ter: 'mount', nr: 'low', body: 'sun' , sz: 1.5, wf: .4});
-  Q('Podgorica', 'Podgorica', 'podgorica', 'rose', { ter: 'mount', sk: [.06], nr: 'low', pt: 'firefly', body: 'moon', dh: 36 });
-  Q('Tirana', 'Tirana', 'tirana', 'crimson', { ter: 'mount', sk: [.08], nr: 'low', body: 'sun', dh: -14 });
-  Q('Skopje', 'Skopje', 'skopje', 'cobalt', { ter: 'mount', sk: [.08], nr: 'low', body: 'moon', dh: -22 , wf: .4});
-  Q('Pristina', 'Pristina', 'pristina', 'sakura', { ter: 'mount', sk: [.08], nr: 'rows', pt: 'petal', body: 'sun', dh: 24 });
-  Q('Riad', 'Riyadh', 'riad', 'dune', { ter: 'dunes', sk: [.14, 'tier'], nr: 'caravan', body: 'moon', dh: 18 });
-  Q('Abu Dhabi', 'Abu Dhabi', 'abudhabi', 'azure', { ter: 'dunes', sk: [.12, 'spire'], nr: 'palms2', pt: 'sparkle', body: 'sun', water: 1 });
-  Q('Dubai', 'Dubai', 5);
-  Q('Islamabad', 'Islamabad', 'islamabad', 'sunrise', { ter: 'mount', sk: [.06], nr: 'pines', body: 'moon', dh: 26 });
-  Q('Neu-Delhi', 'New Delhi', 'delhi', 'violet', { ter: 'far', sk: [.08], nr: 'low', pt: 'petal', body: 'sun', dh: -24 });
-  Q('Himalaya', 'Himalayas', 'himalaya', 'ice', { ter: 'alps', nr: 'pines', pt: 'snow', body: 'moon', dh: 18 , wf: .4});
-  Q('Dhaka', 'Dhaka', 'dhaka', 'lava', { ter: 'far', sk: [.1], nr: 'boats', pt: 'firefly', body: 'sun', water: 1, dh: 20 , wf: .38});
-  Q('Colombo', 'Colombo', 'colombo', 'cobalt', { ter: 'far', sk: [.1, 'tier'], nr: 'palms2', pt: 'sparkle', body: 'moon', water: 1, dh: 8 , wf: .3});
-  Q('Bangkok', 'Bangkok', 'bangkok', 'amber', { ter: 'far', sk: [.12, 'spire'], nr: 'boats', pt: 'firefly', body: 'sun', water: 1, dh: 22 });
-  Q('Angkor Wat', 'Angkor Wat', 'angkor', 'jungle', { ter: 'hills', nr: 'palms2', pt: 'firefly', body: 'moon', water: 1, dh: 20 });
-  Q('Hanoi', 'Hanoi', 'hanoi', 'rose', { ter: 'far', sk: [.06], nr: 'palms2', pt: 'petal', body: 'sun', water: 1, dh: -26 , sz: 1.6, wf: .34});
-  Q('Kuala Lumpur', 'Kuala Lumpur', 'kualalumpur', 'steel', { ter: 'hills', sk: [.14, 'tier'], nr: 'palms2', pt: 'firefly', body: 'moon', dh: 22 });
-  Q('Singapur', 'Singapore', 'singapur', 'twilight', { ter: 'far', sk: [.12, 'tier'], nr: 'palms2', pt: 'sparkle', body: 'sun', water: 1, dh: 28 });
-  Q('Jakarta', 'Jakarta', 'jakarta', 'ember', { ter: 'hills', sk: [.14, 'tier'], nr: 'palms2', body: 'sun', dh: -30 , wf: .3});
-  Q('Manila', 'Manila', 'manila', 'teal', { ter: 'far', sk: [.1], nr: 'boats', pt: 'sparkle', body: 'moon', water: 1, dh: 30 });
-  Q('Hongkong', 'Hong Kong', 'hongkong', 'neon', { ter: 'hills2', sk: [.24, 'tier'], nr: 'boats', body: 'sun', water: 1, dh: -18 });
-  Q('Taipeh', 'Taipei', 'taipeh', 'cobalt', { ter: 'mount', sk: [.1], nr: 'city', pt: 'petal', body: 'moon', dh: 30 });
-  Q('Seoul', 'Seoul', 'seoul', 'sakura', { ter: 'mount', sk: [.12], nr: 'rows', pt: 'petal', body: 'sun', dh: -16 , wf: .4});
-  Q('Tokio', 'Tokyo', 2);
-  Q('Sydney', 'Sydney', 'sydney', 'azure', { ter: 'far', sk: [.1, 'tier'], nr: 'boats', pt: 'sparkle', body: 'sun', water: 1, dh: -24 });
-  Q('Canberra', 'Canberra', 'canberra', 'indigo', { ter: 'hills2', nr: 'hills', pt: 'firefly', body: 'moon', dh: -20 });
-  Q('Wellington', 'Wellington', 'wellington', 'teal', { ter: 'mount', sk: [.05], nr: 'boats', pt: 'sparkle', body: 'sun', water: 1, dh: 10 , wf: .4});
-  Q('Accra', 'Accra', 'accra', 'sunrise', { ter: 'far', sk: [.08], nr: 'palms2', body: 'moon', dh: -28 });
-  Q('Abuja', 'Abuja', 'abuja', 'amber', { ter: 'hills', sk: [.08], nr: 'acacia', pt: 'firefly', body: 'sun', dh: -22 });
-  Q('Nairobi', 'Nairobi', 'nairobi', 'ember', { ter: 'far', sk: [.12, 'tier'], nr: 'giraffes', body: 'moon', dh: 30 });
-  Q('Kilimandscharo', 'Kilimanjaro', 'kilimandscharo', 'twilight', { ter: 'far', nr: 'acacia', body: 'sun', sf: 1, dh: -34 , sz: 1.6, wf: .5});
-  Q('Kapstadt', 'Cape Town', 'kapstadt', 'coral', { ter: 'far', sk: [.08], nr: 'boats', pt: 'sparkle', body: 'moon', water: 1, dh: -22 , wf: .56});
-  Q('Washington', 'Washington', 'washington', 'steel', { ter: 'far', sk: [.06], nr: 'low', pt: 'sparkle', body: 'moon', dh: -10 });
-  Q('New York', 'New York', 9);
-  Q('Grand Canyon', 'Grand Canyon', 'grandcanyon', 'lava', { ter: 'dunes', nr: 'cacti', body: 'sun', dh: 24 });
-  Q('Ottawa', 'Ottawa', 'ottawa', 'cobalt', { ter: 'far', sk: [.08, 'spire'], nr: 'pines', pt: 'snow', body: 'moon', dh: 10 , wf: .4});
-  Q('Mexiko-Stadt', 'Mexico City', 'mexiko', 'crimson', { ter: 'mount', sk: [.12], nr: 'cacti', body: 'sun', dh: 26 , wf: .34});
-  Q('Kingston', 'Kingston', 'kingston', 'azure', { ter: 'mount', nr: 'palms2', pt: 'sparkle', body: 'moon', water: 1, dh: 8 });
-  Q('Santo Domingo', 'Santo Domingo', 'santodomingo', 'coral', { ter: 'far', sk: [.06], nr: 'palms2', body: 'sun', water: 1, dh: 30 });
-  Q('San José', 'San José', 'sanjose', 'violet', { ter: 'mount', sk: [.06], nr: 'palms2', pt: 'firefly', body: 'moon', dh: 14 });
-  Q('Panama-Stadt', 'Panama City', 'panama', 'neon', { ter: 'far', sk: [.2, 'tier'], nr: 'palms2', pt: 'sparkle', body: 'sun', water: 1, dh: 30 });
-  Q('Bogotá', 'Bogotá', 'bogota', 'amber', { ter: 'mount', sk: [.1], nr: 'rows', pt: 'firefly', body: 'moon', dh: -26 });
-  Q('Caracas', 'Caracas', 'caracas', 'violet', { ter: 'mount', sk: [.1], nr: 'city', body: 'sun', dh: 30 });
-  Q('Quito', 'Quito', 'quito', 'indigo', { ter: 'mount', sk: [.06], nr: 'rows', pt: 'firefly', body: 'moon', dh: -30 });
-  Q('Amazonas', 'Amazon', 6);
-  Q('Lima', 'Lima', 'lima', 'rose', { ter: 'dunes', sk: [.12], nr: 'boats', body: 'sun', water: 1, dh: -30 });
-  Q('Machu Picchu', 'Machu Picchu', 'machupicchu', 'teal', { ter: 'mount', nr: 'hills', pt: 'firefly', body: 'moon', dh: -10 });
-  Q('Santiago', 'Santiago', 'santiago', 'steel', { ter: 'alps', sk: [.14, 'tier'], nr: 'city', pt: 'snow', body: 'sun', dh: 30 });
-  Q('Buenos Aires', 'Buenos Aires', 'buenosaires', 'sunrise', { ter: 'far', sk: [.12, 'tier'], nr: 'city', pt: 'sparkle', body: 'moon', dh: 26 });
-  Q('Montevideo', 'Montevideo', 'montevideo', 'azure', { ter: 'far', sk: [.08], nr: 'boats', pt: 'sparkle', body: 'moon', water: 1, dh: -16 });
-  Q('Asunción', 'Asunción', 'asuncion', 'gold', { ter: 'far', sk: [.08], nr: 'palms2', pt: 'firefly', body: 'sun', water: 1, dh: -10 });
-  Q('Brasília', 'Brasília', 'brasilia', 'indigo', { ter: 'far', sk: [.06, 'tier'], nr: 'low', pt: 'firefly', body: 'moon', dh: 26 });
-  Q('Rio', 'Rio', 'rio', 'coral', { ter: 'mount', sk: [.08], nr: 'palms2', pt: 'sparkle', body: 'sun', water: 1, dh: 28 , wf: .38});
-  Q('Feuerwelt', 'Fire world', 8);
+  Q('Bern', 'Bern', 'bern', 'twilight', { kk: 1, ter: 'alps', sk: [.07], nr: 'low', pt: 'snow', body: 'moon' });
+  Q('Vaduz', 'Vaduz', 'vaduz', 'ember', { kk: 2, ter: 'mount', nr: 'pines', body: 'sun' });
+  Q('Wien', 'Vienna', 'wien', 'rose', { kk: 4, ter: 'hills', sk: [.1, 'spire'], nr: 'low', pt: 'sparkle', body: 'moon' });
+  Q('Prag', 'Prague', 'prag', 'gold', { kk: 5, ter: 'hills2', sk: [.12], nr: 'low', body: 'sun' });
+  Q('Berlin', 'Berlin', 'berlin', 'cobalt', { kk: 6, ter: 'far', sk: [.14, 'tier'], nr: 'city', body: 'moon' });
+  Q('Warschau', 'Warsaw', 'warschau', 'crimson', { kk: 7, ter: 'far', sk: [.14, 'tier'], nr: 'low', body: 'sun' });
+  Q('Amsterdam', 'Amsterdam', 'amsterdam', 'teal', { kk: 8, ter: 'far', sk: [.08], nr: 'boats', pt: 'sparkle', body: 'moon', water: 1 });
+  Q('Brüssel', 'Brussels', 'brussels', 'violet', { kk: 9, ter: 'hills', sk: [.1, 'spire'], nr: 'low', body: 'sun' });
+  Q('Luxemburg', 'Luxembourg', 'luxemburg', 'amber', { kk: 10, ter: 'hills2', sk: [.08], nr: 'pines', pt: 'firefly', body: 'moon' , wf: .38});
+  Q('Paris', 'Paris', 4, 0, { kk: 11 });
+  Q('London', 'London', 'london', 'steel', { kk: 12, ter: 'far', sk: [.16, 'tier'], nr: 'city', pt: 'sparkle', body: 'moon' });
+  Q('Dublin', 'Dublin', 'dublin', 'lime', { kk: 13, ter: 'hills2', sk: [.08], nr: 'hills', pt: 'firefly', body: 'sun' });
+  Q('Reykjavik', 'Reykjavik', 'reykjavik', 'mint', { kk: 14, ter: 'mount', nr: 'hills', pt: 'snow', au: 1 , wf: .34});
+  Q('Oslo', 'Oslo', 'oslo', 'indigo', { kk: 16, ter: 'mount', sk: [.06], nr: 'pines', pt: 'snow', body: 'moon', water: 1 , sz: 1.455});
+  Q('Stockholm', 'Stockholm', 'stockholm', 'coral', { kk: 17, ter: 'far', sk: [.08], nr: 'boats', pt: 'sparkle', body: 'sun', water: 1 });
+  Q('Kopenhagen', 'Copenhagen', 'kopenhagen', 'azure', { kk: 18, ter: 'far', sk: [.08, 'spire'], nr: 'boats', pt: 'sparkle', body: 'moon', water: 1, dh: -8 , wf: .38});
+  Q('Helsinki', 'Helsinki', 'helsinki', 'sakura', { kk: 19, ter: 'far', sk: [.06], nr: 'pines', pt: 'snow', au: 1 , sz: 1.35, wf: .4});
+  Q('Moskau', 'Moscow', 'moskau', 'lava', { kk: 20, ter: 'far', sk: [.1, 'spire'], nr: 'low', pt: 'snow', body: 'moon' });
+  Q('Tallinn', 'Tallinn', 'tallinn', 'cobalt', { kk: 21, ter: 'far', sk: [.06, 'spire'], nr: 'low', pt: 'snow', body: 'sun', dh: -20 });
+  Q('Riga', 'Riga', 'riga', 'sunrise', { kk: 22, ter: 'far', sk: [.1, 'spire'], nr: 'low', pt: 'petal', body: 'moon' });
+  Q('Vilnius', 'Vilnius', 'vilnius', 'neon', { kk: 23, ter: 'hills2', sk: [.08, 'spire'], nr: 'low', body: 'sun' , sz: 1.45});
+  Q('Kiew', 'Kyiv', 'kiew', 'ukr', { kk: 24, ter: 'hills', sk: [.12], nr: 'hills', body: 'sun' });
+  Q('Bratislava', 'Bratislava', 'bratislava', 'aqua', { kk: 25, ter: 'hills2', sk: [.1], nr: 'low', pt: 'sparkle', body: 'moon', water: 1 });
+  Q('Budapest', 'Budapest', 'budapest', 'rose', { kk: 26, ter: 'hills', sk: [.12, 'spire'], nr: 'low', body: 'sun', water: 1, dh: 14 });
+  Q('Ljubljana', 'Ljubljana', 'ljubljana', 'ice', { kk: 27, ter: 'alps', nr: 'low', pt: 'firefly', body: 'moon' , sz: 1.35, wf: .42});
+  Q('Zagreb', 'Zagreb', 'zagreb', 'twilight', { kk: 28, ter: 'hills2', sk: [.09], nr: 'low', body: 'sun', dh: 24 });
+  Q('Rom', 'Rome', 'rom', 'amber', { kk: 30, ter: 'hills', sk: [.08], nr: 'pines', body: 'sun' });
+  Q('Valletta', 'Valletta', 'valletta', 'cobalt', { kk: 31, ter: 'far', sk: [.06], nr: 'boats', pt: 'sparkle', body: 'moon', water: 1, dh: 20 });
+  Q('Madrid', 'Madrid', 'madrid', 'ember', { kk: 32, ter: 'far', sk: [.12], nr: 'city', body: 'sun', dh: -16 });
+  Q('Lissabon', 'Lisbon', 'lissabon', 'azure', { kk: 33, ter: 'hills2', sk: [.08], nr: 'boats', pt: 'sparkle', body: 'sun', water: 1, dh: -10 , sz: 1.35, wf: .4});
+  Q('Rabat', 'Rabat', 'rabat', 'coral', { kk: 34, ter: 'dunes', sk: [.05], nr: 'palms2', body: 'moon' });
+  Q('Algier', 'Algiers', 'algier', 'steel', { kk: 35, ter: 'hills2', sk: [.1], nr: 'palms2', pt: 'sparkle', body: 'sun', water: 1, dh: -20 , wf: .3});
+  Q('Tunis', 'Tunis', 'tunis', 'crimson', { kk: 36, ter: 'dunes', sk: [.05], nr: 'palms2', body: 'moon', dh: 18 });
+  Q('Kairo', 'Cairo', 1, 0, { kk: 38 });
+  Q('Athen', 'Athens', 'athen', 'sunrise', { kk: 39, ter: 'hills', sk: [.1], nr: 'low', pt: 'sparkle', body: 'sun', dh: -20 });
+  Q('Ankara', 'Ankara', 'ankara', 'ember', { kk: 42, ter: 'hills2', sk: [.1], nr: 'low', body: 'sun', dh: 24 });
+  Q('Sofia', 'Sofia', 'sofia', 'indigo', { kk: 43, ter: 'mount', sk: [.08], nr: 'low', pt: 'firefly', body: 'moon', dh: 20 });
+  Q('Bukarest', 'Bucharest', 'bukarest', 'twilight', { kk: 44, ter: 'far', sk: [.14, 'tier'], nr: 'city', body: 'sun', dh: -26 });
+  Q('Belgrad', 'Belgrade', 'belgrad', 'gold', { kk: 45, ter: 'far', sk: [.1], nr: 'boats', body: 'moon', water: 1, dh: -16 });
+  Q('Sarajevo', 'Sarajevo', 'sarajevo', 'ice', { kk: 46, ter: 'mount', nr: 'low', body: 'sun' , sz: 1.5, wf: .4});
+  Q('Podgorica', 'Podgorica', 'podgorica', 'rose', { kk: 47, ter: 'mount', sk: [.06], nr: 'low', pt: 'firefly', body: 'moon', dh: 36 });
+  Q('Tirana', 'Tirana', 'tirana', 'crimson', { kk: 48, ter: 'mount', sk: [.08], nr: 'low', body: 'sun', dh: -14 });
+  Q('Skopje', 'Skopje', 'skopje', 'cobalt', { kk: 49, ter: 'mount', sk: [.08], nr: 'low', body: 'moon', dh: -22 , wf: .4});
+  Q('Pristina', 'Pristina', 'pristina', 'sakura', { kk: 50, ter: 'mount', sk: [.08], nr: 'rows', pt: 'petal', body: 'sun', dh: 24 });
+  Q('Riad', 'Riyadh', 'riad', 'dune', { kk: 51, ter: 'dunes', sk: [.14, 'tier'], nr: 'caravan', body: 'moon', dh: 18 });
+  Q('Abu Dhabi', 'Abu Dhabi', 'abudhabi', 'azure', { kk: 52, ter: 'dunes', sk: [.12, 'spire'], nr: 'palms2', pt: 'sparkle', body: 'sun', water: 1 });
+  Q('Islamabad', 'Islamabad', 'islamabad', 'sunrise', { kk: 54, ter: 'mount', sk: [.06], nr: 'pines', body: 'moon', dh: 26 });
+  Q('Neu-Delhi', 'New Delhi', 'delhi', 'violet', { kk: 55, ter: 'far', sk: [.08], nr: 'low', pt: 'petal', body: 'sun', dh: -24 });
+  Q('Dhaka', 'Dhaka', 'dhaka', 'lava', { kk: 57, ter: 'far', sk: [.1], nr: 'boats', pt: 'firefly', body: 'sun', water: 1, dh: 20 , wf: .38});
+  Q('Colombo', 'Colombo', 'colombo', 'cobalt', { kk: 58, ter: 'far', sk: [.1, 'tier'], nr: 'palms2', pt: 'sparkle', body: 'moon', water: 1, dh: 8 , wf: .3});
+  Q('Bangkok', 'Bangkok', 'bangkok', 'amber', { kk: 59, ter: 'far', sk: [.12, 'spire'], nr: 'boats', pt: 'firefly', body: 'sun', water: 1, dh: 22 });
+  Q('Hanoi', 'Hanoi', 'hanoi', 'rose', { kk: 61, ter: 'far', sk: [.06], nr: 'palms2', pt: 'petal', body: 'sun', water: 1, dh: -26 , sz: 1.6, wf: .34});
+  Q('Kuala Lumpur', 'Kuala Lumpur', 'kualalumpur', 'steel', { kk: 62, ter: 'hills', sk: [.14, 'tier'], nr: 'palms2', pt: 'firefly', body: 'moon', dh: 22 });
+  Q('Singapur', 'Singapore', 'singapur', 'twilight', { kk: 63, ter: 'far', sk: [.12, 'tier'], nr: 'palms2', pt: 'sparkle', body: 'sun', water: 1, dh: 28 });
+  Q('Jakarta', 'Jakarta', 'jakarta', 'ember', { kk: 64, ter: 'hills', sk: [.14, 'tier'], nr: 'palms2', body: 'sun', dh: -30 , wf: .3});
+  Q('Manila', 'Manila', 'manila', 'teal', { kk: 65, ter: 'far', sk: [.1], nr: 'boats', pt: 'sparkle', body: 'moon', water: 1, dh: 30 });
+  Q('Hongkong', 'Hong Kong', 'hongkong', 'neon', { kk: 66, ter: 'hills2', sk: [.24, 'tier'], nr: 'boats', body: 'sun', water: 1, dh: -18 });
+  Q('Taipeh', 'Taipei', 'taipeh', 'cobalt', { kk: 67, ter: 'mount', sk: [.1], nr: 'city', pt: 'petal', body: 'moon', dh: 30 });
+  Q('Seoul', 'Seoul', 'seoul', 'sakura', { kk: 68, ter: 'mount', sk: [.12], nr: 'rows', pt: 'petal', body: 'sun', dh: -16 , wf: .4});
+  Q('Tokio', 'Tokyo', 2, 0, { kk: 69 });
+  Q('Canberra', 'Canberra', 'canberra', 'indigo', { kk: 71, ter: 'hills2', nr: 'hills', pt: 'firefly', body: 'moon', dh: -20 });
+  Q('Wellington', 'Wellington', 'wellington', 'teal', { kk: 72, ter: 'mount', sk: [.05], nr: 'boats', pt: 'sparkle', body: 'sun', water: 1, dh: 10 , wf: .4});
+  Q('Accra', 'Accra', 'accra', 'sunrise', { kk: 73, ter: 'far', sk: [.08], nr: 'palms2', body: 'moon', dh: -28 });
+  Q('Abuja', 'Abuja', 'abuja', 'amber', { kk: 74, ter: 'hills', sk: [.08], nr: 'acacia', pt: 'firefly', body: 'sun', dh: -22 });
+  Q('Nairobi', 'Nairobi', 'nairobi', 'ember', { kk: 75, ter: 'far', sk: [.12, 'tier'], nr: 'giraffes', body: 'moon', dh: 30 });
+  Q('Dodoma', 'Dodoma', 'dodoma', 'lava', { kk: 120, ter: 'far', sk: [.05], nr: 'acacia', pt: 'firefly', body: 'sun', dh: -14 });
+  Q('Kapstadt', 'Cape Town', 'kapstadt', 'coral', { kk: 77, ter: 'far', sk: [.08], nr: 'boats', pt: 'sparkle', body: 'moon', water: 1, dh: -22 , wf: .56});
+  Q('Washington', 'Washington', 'washington', 'steel', { kk: 78, ter: 'far', sk: [.06], nr: 'low', pt: 'sparkle', body: 'moon', dh: -10 });
+  Q('Ottawa', 'Ottawa', 'ottawa', 'cobalt', { kk: 81, ter: 'far', sk: [.08, 'spire'], nr: 'pines', pt: 'snow', body: 'moon', dh: 10 , wf: .4});
+  Q('Mexiko-Stadt', 'Mexico City', 'mexiko', 'crimson', { kk: 82, ter: 'mount', sk: [.12], nr: 'cacti', body: 'sun', dh: 26 , wf: .34});
+  Q('Kingston', 'Kingston', 'kingston', 'azure', { kk: 83, ter: 'mount', nr: 'palms2', pt: 'sparkle', body: 'moon', water: 1, dh: 8 });
+  Q('Santo Domingo', 'Santo Domingo', 'santodomingo', 'coral', { kk: 84, ter: 'far', sk: [.06], nr: 'palms2', body: 'sun', water: 1, dh: 30 });
+  Q('San José', 'San José', 'sanjose', 'violet', { kk: 85, ter: 'mount', sk: [.06], nr: 'palms2', pt: 'firefly', body: 'moon', dh: 14 });
+  Q('Panama-Stadt', 'Panama City', 'panama', 'neon', { kk: 86, ter: 'far', sk: [.2, 'tier'], nr: 'palms2', pt: 'sparkle', body: 'sun', water: 1, dh: 30 });
+  Q('Bogotá', 'Bogotá', 'bogota', 'amber', { kk: 87, ter: 'mount', sk: [.1], nr: 'rows', pt: 'firefly', body: 'moon', dh: -26 });
+  Q('Caracas', 'Caracas', 'caracas', 'violet', { kk: 88, ter: 'mount', sk: [.1], nr: 'city', body: 'sun', dh: 30 });
+  Q('Quito', 'Quito', 'quito', 'indigo', { kk: 89, ter: 'mount', sk: [.06], nr: 'rows', pt: 'firefly', body: 'moon', dh: -30 });
+  Q('Lima', 'Lima', 'lima', 'rose', { kk: 91, ter: 'dunes', sk: [.12], nr: 'boats', body: 'sun', water: 1, dh: -30 });
+  Q('Santiago', 'Santiago', 'santiago', 'steel', { kk: 93, ter: 'alps', sk: [.14, 'tier'], nr: 'city', pt: 'snow', body: 'sun', dh: 30 });
+  Q('Buenos Aires', 'Buenos Aires', 'buenosaires', 'sunrise', { kk: 94, ter: 'far', sk: [.12, 'tier'], nr: 'city', pt: 'sparkle', body: 'moon', dh: 26 });
+  Q('Montevideo', 'Montevideo', 'montevideo', 'azure', { kk: 95, ter: 'far', sk: [.08], nr: 'boats', pt: 'sparkle', body: 'moon', water: 1, dh: -16 });
+  Q('Asunción', 'Asunción', 'asuncion', 'gold', { kk: 96, ter: 'far', sk: [.08], nr: 'palms2', pt: 'firefly', body: 'sun', water: 1, dh: -10 });
+  Q('Brasília', 'Brasília', 'brasilia', 'indigo', { kk: 97, ter: 'far', sk: [.06, 'tier'], nr: 'low', pt: 'firefly', body: 'moon', dh: 26 });
 
   /* ---------- Bauen der Welten ---------- */
   function defOx(k) { return (k % 2 ? 1 : -1) * (.07 + ((k * 7) % 4) * .012); }
@@ -1576,24 +1875,24 @@
   }
   function placeNear(G, P) { if (P.nr) nearLayer(G, P.nr, G.seed); }
   var themeCache = {};
-  function themeFor(k) {
-    var P, d;
+  function themeFor(P) {
+    var d, k = P.kk;
     if (themeCache[k]) return themeCache[k];
-    P = PLACES[k - 1];
     if (typeof P.lm === 'number') { d = THEMES[P.lm]; }
     else {
       d = mkPal(P.pal, P.dh); d.de = P.de; d.en = P.en; d.pt = P.pt || 'ember'; d.sf = P.sf === undefined ? .9 : P.sf; if (P.water) d.water = 1;
       d.far1 = function (G) { placeBody(G, P, k); }; d.far2 = function (G) { placeTerrain(G, P); }; d.far3 = function (G) { placeCity(G, P); }; d.lm = function (G) { placeLm(G, P, k); }; d.near = function (G) { placeNear(G, P); };
     }
+    d.kk = k;
     return themeCache[k] = d;
   }
-  function worldOf(k) { return k <= 0 ? { d: THEMES[0], h: 0 } : k > PLACES.length ? { d: THEMES[10], h: 0 } : { d: themeFor(k), h: 0 }; }
+  function worldOf(k) { return k >= PLACES.length ? { d: THEMES[10], h: 0 } : { d: themeFor(PLACES[k]), h: 0 }; }
   function worldName(k, lang) { var d = worldOf(k).d; return lang === 'en' ? d.en : d.de; }
   /* ---------- Welt-Bilder: werden schrittweise gebaut und zwischengespeichert ---------- */
   var cache = {};
   function entry(k) {
     var e = cache[k];
-    if (!e) { var w = worldOf(k); e = cache[k] = { k: k, T: inst(w.d, w.h), seed: k * 131 + 7, c: null, gen: null, done: false, stars: [] }; }
+    if (!e) { var w = worldOf(k); e = cache[k] = { k: k, T: inst(w.d, w.h), seed: (w.d.kk || 100) * 131 + 7, c: null, gen: null, done: false, stars: [] }; }
     return e;
   }
   function skyBake(G, e) {
@@ -1605,11 +1904,12 @@
     var rs = rng(e.seed * 3 + 1), n = Math.round((small ? 90 : 170) * T.sf);
     for (i = 0; i < n; i++) e.stars.push({ x: rs(), y: Math.pow(rs(), 1.25), s: .5 + rs() * 1.5, f: .6 + rs() * 2.2, p: rs() * 6.28, b: .35 + rs() * .65 });
     for (i = 0; i < e.stars.length; i++) { var s = e.stars[i], a = s.b * .6 * Math.pow(1 - s.y, .6); g.fillStyle = 'rgba(255,255,255,' + a.toFixed(3) + ')'; g.fillRect(s.x * W, s.y * hz * .86, s.s * D, s.s * D); }
-    var rf = rng(e.seed * 5 + 3), nf = Math.round((small ? 4 : 7) * T.sf), fx, fy, fl;               // wenige helle Sterne mit Kreuz
+    var rf = rng(e.seed * 5 + 3), nf = Math.round((small ? 4 : 7) * T.sf), fx, fy, fr, sg;            // wenige helle Sterne: runder Kern mit weichem Schein
     for (i = 0; i < nf; i++) {
-      fx = rf() * W; fy = Math.pow(rf(), 1.5) * hz * .55; fl = (6 + rf() * 9) * D;
-      g.strokeStyle = 'rgba(255,255,255,.3)'; g.lineWidth = Math.max(1, D); g.beginPath(); g.moveTo(fx - fl, fy); g.lineTo(fx + fl, fy); g.moveTo(fx, fy - fl); g.lineTo(fx, fy + fl); g.stroke();
-      g.fillStyle = 'rgba(255,255,255,.92)'; g.fillRect(fx - D, fy - D, 2 * D, 2 * D);
+      fx = rf() * W; fy = Math.pow(rf(), 1.5) * hz * .55; fr = (4 + rf() * 5) * D;
+      sg = g.createRadialGradient(fx, fy, 0, fx, fy, fr); sg.addColorStop(0, 'rgba(255,255,255,.55)'); sg.addColorStop(.35, 'rgba(200,215,255,.15)'); sg.addColorStop(1, 'rgba(200,215,255,0)');
+      g.fillStyle = sg; g.fillRect(fx - fr, fy - fr, fr * 2, fr * 2);
+      g.fillStyle = 'rgba(255,255,255,.95)'; g.beginPath(); g.arc(fx, fy, 1.15 * D, 0, 6.2832); g.fill();
     }
   }
   function floorGrad(G) {
@@ -1635,6 +1935,7 @@
   function* buildGen(e) {
     var c = document.createElement('canvas'); c.width = W; c.height = H; e.c = c;
     var G = { g: c.getContext('2d'), T: e.T, seed: e.seed, c: c }, T = e.T;
+    if (T.gen) { yield* T.gen(G, e); return; }                                // eigene Bauweise (die Oase)
     skyBake(G, e); flush(G); yield 1;
     clouds(G, e.seed, small ? 5 : 6); flush(G); yield 2;
     hazeRidge(G, hz * (.13 + (e.seed % 7) * .012), 3 + e.seed % 4, e.seed + 9);
@@ -1657,6 +1958,169 @@
   }
   function now(k) { var e = entry(k), n = 0; while (!e.done && n++ < 30) step(e); return e; }
   function trim(lo, hi) { for (var k in cache) { var n = +k; if (n < lo || n > hi) { var e = cache[k]; if (e.c) { e.c.width = e.c.height = 1; } delete cache[k]; } } }
+  /* ---------- Finale: Nacht über der Oase, 83 Lichter formen die Weltkugel ---------- */
+  var GEO = [[46.95,7.45],[47.14,9.52],[48.21,16.37],[50.08,14.44],[52.52,13.4],[52.23,21.01],[52.37,4.9],[50.85,4.35],[49.61,6.13],[48.86,2.35],[51.51,-.13],[53.35,-6.26],[64.15,-21.94],[59.91,10.75],[59.33,18.07],[55.68,12.57],[60.17,24.94],[55.75,37.62],[59.44,24.75],[56.95,24.11],[54.69,25.28],[50.45,30.52],[48.15,17.11],[47.5,19.04],[46.06,14.51],[45.81,15.98],[41.9,12.5],[35.9,14.51],[40.42,-3.7],[38.72,-9.14],[34.02,-6.84],[36.75,3.06],[36.81,10.18],[30.04,31.24],[37.98,23.73],[39.93,32.86],[42.7,23.32],[44.43,26.1],[44.79,20.45],[43.86,18.41],[42.44,19.26],[41.33,19.82],[41.99,21.43],[42.66,21.17],[24.71,46.68],[24.45,54.38],[33.69,73.06],[28.61,77.21],[23.81,90.41],[6.93,79.86],[13.76,100.5],[21.03,105.85],[3.14,101.69],[1.35,103.82],[-6.21,106.85],[14.6,120.98],[22.32,114.17],[25.03,121.57],[37.57,126.98],[35.68,139.69],[-35.28,149.13],[-41.29,174.78],[5.6,-.19],[9.06,7.49],[-1.29,36.82],[-6.16,35.75],[-33.92,18.42],[38.91,-77.04],[45.42,-75.7],[19.43,-99.13],[18.02,-76.8],[18.49,-69.93],[9.93,-84.08],[8.98,-79.52],[4.71,-74.07],[10.48,-66.9],[-.18,-78.47],[-12.05,-77.04],[-33.45,-70.67],[-34.6,-58.38],[-34.9,-56.16],[-25.26,-57.58],[-15.79,-47.88]];
+  // grobe Umrisse (Länge, Breite) für die Punktkarte
+  var LAND = [
+    [-168,66,-156,71,-128,70,-95,72,-82,73,-80,63,-94,59,-82,55,-79,52,-78,62,-65,60,-56,52,-66,50,-60,46,-70,43,-74,40,-76,35,-81,31,-80,25,-84,30,-90,30,-97,26,-97,20,-91,19,-87,21,-88,16,-83,15,-83,10,-78,9,-80,7,-85,10,-92,14,-105,20,-110,24,-115,30,-121,35,-124,40,-124,48,-133,55,-141,60,-152,59,-165,55,-158,59,-166,61],
+    [-78,9,-72,12,-62,11,-52,5,-50,0,-35,-5,-37,-13,-41,-22,-48,-26,-53,-34,-58,-39,-65,-42,-65,-47,-69,-52,-68,-55,-74,-52,-73,-42,-71,-30,-70,-18,-76,-14,-81,-6,-80,1,-77,4],
+    [-10,36,-9,43,-2,43,-5,48,2,51,8,54,9,57,11,54,19,55,21,57,24,57,24,59,29,60,23,60,22,65,25,65,18,63,19,60,16,56,12,56,11,59,5,58,5,62,13,68,25,71,41,68,44,66,60,69,73,68,73,73,104,77,140,73,170,70,180,66,170,60,162,60,160,53,156,51,156,58,142,59,135,55,140,48,130,42,129,35,126,34,126,39,121,40,122,37,119,35,122,30,116,23,108,21,106,19,109,12,105,9,100,13,99,9,103,1,98,8,97,17,91,22,87,21,80,15,78,8,73,17,70,22,67,25,57,25,52,28,48,30,50,26,56,26,60,22,55,17,44,12,39,21,35,28,32,30,35,33,36,36,27,37,26,40,23,40,23,36,20,40,13,45,18,40,16,38,12,42,8,44,3,43,0,39,-2,37],
+    [-6,36,10,37,11,33,20,30,20,33,32,31,35,28,39,18,43,12,51,12,48,5,40,-3,40,-11,35,-20,33,-26,28,-33,19,-35,15,-27,12,-17,14,-10,9,-1,9,4,-8,4,-13,8,-17,15,-16,22,-10,29],
+    [113,-22,122,-17,130,-12,137,-12,136,-16,141,-17,142,-11,146,-19,153,-27,150,-37,141,-38,137,-35,129,-32,118,-35,115,-34],
+    [-46,60,-54,65,-52,70,-68,77,-55,82,-30,83,-18,77,-22,70,-32,68,-42,63],
+    [-5,50,1,51,2,53,-2,56,-3,58,-6,58,-5,55,-3,54,-5,52],
+    [-10,52,-6,52,-6,55,-10,54],[-24,64,-22,66,-14,66,-14,65,-19,63],
+    [130,31,136,34,140,35,142,40,141,43,145,43,142,45,140,42,139,38,132,34],
+    [95,5,104,-3,106,-6,101,-3],[105,-7,114,-7,115,-8,106,-8],[109,0,113,6,119,6,116,-4,110,-3],[120,1,125,1,121,-3,123,-5,120,-5],[131,-1,141,-2,150,-10,142,-9,138,-8],
+    [120,18,122,18,122,14,126,9,126,6,122,7,123,11,120,14],[44,-16,50,-14,47,-25,44,-24],[80,10,82,7,80,6],[-85,22,-80,23,-74,20,-78,20],[-73,20,-69,19,-72,18],
+    [172,-35,178,-38,175,-41,173,-39],[173,-41,174,-42,168,-46,167,-45,171,-42],[-180,66,-170,66,-172,64,-180,65]];
+  var FG = null, RAD = Math.PI / 180;
+  function fgInit() {
+    var dots = [], la, lo, st, i, j, k, p, c, x1, y1, x2, y2;
+    for (la = -57; la <= 81; la += 2.6) {
+      st = 2.6 / Math.max(.2, Math.cos(la * RAD));
+      for (lo = -180; lo < 180; lo += st) {
+        for (i = 0; i < LAND.length; i++) {
+          p = LAND[i]; c = false;
+          for (j = 0, k = p.length - 2; j < p.length; k = j, j += 2) { x1 = p[j]; y1 = p[j + 1]; x2 = p[k]; y2 = p[k + 1]; if ((y1 > la) !== (y2 > la) && lo < (x2 - x1) * (la - y1) / (y2 - y1) + x1) c = !c; }
+          if (c) { dots.push(vec(la, lo)); break; }
+        }
+      }
+    }
+    var sp = document.createElement('canvas'); sp.width = sp.height = 64; var g = sp.getContext('2d'), gr = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+    gr.addColorStop(0, 'rgba(255,250,225,1)'); gr.addColorStop(.16, 'rgba(255,214,120,.95)'); gr.addColorStop(.45, 'rgba(255,160,70,.25)'); gr.addColorStop(1, 'rgba(255,140,60,0)');
+    g.fillStyle = gr; g.fillRect(0, 0, 64, 64);
+    var r = rng(4711), stars = [], city = [], n = Math.min(TOTAL, GEO.length);
+    for (i = 0; i < 260; i++) stars.push([r(), r() * .8, r(), r() * 6.28]);
+    for (i = 0; i < n; i++) city.push({ v: vec(GEO[i][0], GEO[i][1]), la: GEO[i][0], lo: GEO[i][1], sx: .08 + r() * .84, sy: r(), d: r(), bend: (r() - .5) * .3, x: 0, y: 0, z: -1 });
+    FG = { dots: dots, spr: sp, stars: stars, city: city, lo: GEO[0][1], la: 30, vlo: 0, drag: null, manual: false, idle: 0, sel: -1, selT: 0 };
+  }
+  function vec(la, lo) { var c = Math.cos(la * RAD); return [c * Math.sin(lo * RAD), Math.sin(la * RAD), c * Math.cos(lo * RAD)]; }
+  function fgReset() { if (!FG) return; FG.lo = GEO[0][1]; FG.la = 30; FG.vlo = 0; FG.drag = null; FG.manual = false; FG.idle = 0; FG.sel = -1; }
+  var RT0 = 9, RSEG = .24;                                                   // Start der goldenen Linie, Sekunden je Etappe
+  function routeAt(ft) { return clamp((ft - RT0) / RSEG, 0, TOTAL - 1); }
+  function geomFin() {
+    var wide = W / D >= 900, tall = W < H, R = wide ? Math.min(H * .29, W * .22) : Math.min(W * .41, H * (tall ? .24 : .28));
+    return { R: R, x: wide ? W * .665 : W * .5, y: H * (wide ? .42 : tall ? .4 : .43) };
+  }
+  function finStep(dt) {                                                     // Drehung der Kugel: folgt der Linie, bis man selbst dreht
+    if (!FG) return;
+    var q = routeAt(finT), i = Math.floor(q), a, b, d, lo, la, k;
+    if (FG.drag) { FG.idle = 0; return; }
+    FG.idle += dt;
+    if (Math.abs(FG.vlo) > 2) { FG.lo += FG.vlo * dt; FG.vlo *= Math.pow(.12, dt); return; }
+    if (!FG.manual && finT < RT0 + (TOTAL - 1) * RSEG) {
+      a = FG.city[i]; b = FG.city[Math.min(FG.city.length - 1, i + 1)]; d = ((b.lo - a.lo + 540) % 360) - 180;
+      lo = a.lo + d * (q - i); la = clamp((a.la + (b.la - a.la) * (q - i)) * .7, -32, 44);
+      k = 1 - Math.pow(.18, dt); FG.lo += ((((lo - FG.lo) % 360) + 540) % 360 - 180) * k; FG.la += (la - FG.la) * k;
+    } else if (FG.idle > 3 && FG.sel < 0) { FG.lo += 5 * dt * smooth(3, 5, FG.idle); FG.la += (18 - FG.la) * (1 - Math.pow(.8, dt)); }
+  }
+  function proj(v, G0) {                                                     // Punkt auf der Einheitskugel -> Bildschirm (z > 0 = Vorderseite)
+    var sl = G0.sl, cl = G0.cl, sp = G0.sp, cp = G0.cp, x = v[0] * cl - v[2] * sl, z = v[2] * cl + v[0] * sl, y = v[1] * cp - z * sp, z2 = z * cp + v[1] * sp;
+    return [G0.x + x * G0.R, G0.y - y * G0.R, z2];
+  }
+  function fgArc(a, b, G0, upto) {
+    var A = a.v, B = b.v, dot = clamp(A[0] * B[0] + A[1] * B[1] + A[2] * B[2], -1, 1), om = Math.acos(dot), so = Math.sin(om), n = Math.max(2, Math.ceil(om * 14)), i, t, s1, s2, h, out = [];
+    for (i = 0; i <= n; i++) {
+      t = Math.min(upto, i / n); s1 = so > 1e-4 ? Math.sin((1 - t) * om) / so : 1 - t; s2 = so > 1e-4 ? Math.sin(t * om) / so : t; h = 1 + Math.sin(Math.PI * t) * Math.min(.07, om * .07);
+      out.push(proj([(A[0] * s1 + B[0] * s2) * h, (A[1] * s1 + B[1] * s2) * h, (A[2] * s1 + B[2] * s2) * h], G0));
+      if (i / n >= upto) break;
+    }
+    return out;
+  }
+  function glow(c, x, y, s, al) { if (al < .01) return; c.globalAlpha = al > 1 ? 1 : al; c.drawImage(FG.spr, x - s, y - s, s * 2, s * 2); }
+  function finDraw() {
+    if (!FG) fgInit();
+    var c = ctx, ft = finT, night = smooth(2.8, 7, ft), lang = root.getAttribute('data-lang') === 'en' ? 'en' : 'de', i, o, p, a, x, y, s, al, j;
+    if (ft < 1.8) return;
+    var G0 = geomFin(), R = G0.R, app = smooth(4.5, 9, ft), q = routeAt(ft), done = ft >= RT0 + (TOTAL - 1) * RSEG;
+    G0.sl = Math.sin(FG.lo * RAD); G0.cl = Math.cos(FG.lo * RAD); G0.sp = Math.sin(FG.la * RAD); G0.cp = Math.cos(FG.la * RAD);
+    c.save(); c.globalCompositeOperation = 'source-over';
+    c.fillStyle = 'rgba(4,3,20,' + (.64 * night).toFixed(3) + ')'; c.fillRect(0, 0, W, H);
+    for (i = 0; i < FG.stars.length; i++) { o = FG.stars[i]; al = night * (.25 + .6 * o[2]) * (.65 + .35 * Math.sin(clock * (.6 + o[2]) + o[3])); s = (o[2] > .93 ? 2.2 : 1.2) * D; c.fillStyle = 'rgba(225,232,255,' + al.toFixed(3) + ')'; c.fillRect(o[0] * W, o[1] * H, s, s); }
+    if (app > 0) {                                                           // die Kugel
+      var gr = c.createRadialGradient(G0.x, G0.y, R * .7, G0.x, G0.y, R * 1.45); gr.addColorStop(0, 'rgba(90,110,255,0)'); gr.addColorStop(.42, 'rgba(110,150,255,' + (.3 * app).toFixed(3) + ')'); gr.addColorStop(1, 'rgba(160,70,220,0)');
+      c.fillStyle = gr; c.fillRect(G0.x - R * 1.45, G0.y - R * 1.45, R * 2.9, R * 2.9);
+      gr = c.createRadialGradient(G0.x - R * .35, G0.y - R * .4, 0, G0.x, G0.y, R); gr.addColorStop(0, 'rgba(34,44,104,' + (.92 * app).toFixed(3) + ')'); gr.addColorStop(1, 'rgba(8,8,34,' + (.95 * app).toFixed(3) + ')');
+      c.fillStyle = gr; c.beginPath(); c.arc(G0.x, G0.y, R, 0, 6.2832); c.fill();
+      c.strokeStyle = 'rgba(130,200,255,' + (.55 * app).toFixed(3) + ')'; c.lineWidth = 1.3 * D; c.stroke();
+      var bins = [[], [], [], []];
+      for (i = 0; i < FG.dots.length; i++) { p = proj(FG.dots[i], G0); if (p[2] > .02) bins[Math.min(3, p[2] * 4 | 0)].push(p); }
+      for (j = 0; j < 4; j++) { c.fillStyle = 'rgba(120,205,255,' + ((.2 + .17 * j) * app).toFixed(3) + ')'; s = Math.max(1, R * (.0065 + .0022 * j)); for (i = 0; i < bins[j].length; i++) c.fillRect(bins[j][i][0] - s / 2, bins[j][i][1] - s / 2, s, s); }
+    }
+    c.globalCompositeOperation = 'lighter';
+    if (ft > RT0) {                                                          // die Reise als goldene Linie
+      c.lineCap = 'round'; c.lineJoin = 'round';
+      var near = [], far = [];
+      for (i = 0; i < FG.city.length - 1 && i < q; i++) {                     // kurze Etappen hell, lange Flüge nur als feiner Faden
+        var A = FG.city[i].v, B = FG.city[i + 1].v;
+        (A[0] * B[0] + A[1] * B[1] + A[2] * B[2] < .2 ? far : near).push(fgArc(FG.city[i], FG.city[i + 1], G0, Math.min(1, q - i)));
+      }
+      var line = function (list, col, wd) {
+        var k, m, P, on; c.strokeStyle = col; c.lineWidth = wd * D; c.beginPath();
+        for (k = 0; k < list.length; k++) { P = list[k]; on = false; for (m = 0; m < P.length; m++) { if (P[m][2] > 0) { if (on) c.lineTo(P[m][0], P[m][1]); else c.moveTo(P[m][0], P[m][1]); on = true; } else on = false; } }
+        c.stroke();
+      };
+      line(far, 'rgba(255,200,120,.34)', 1); line(near, 'rgba(255,150,60,.28)', 5.5); line(near, 'rgba(255,224,140,.95)', 1.5);
+    }
+    for (i = 0; i < FG.city.length; i++) {                                   // 83 Lichter: aus der Lagune auf die Kugel
+      o = FG.city[i]; p = proj(o.v, G0); o.z = p[2];
+      var u = smooth(0, 1, clamp((ft - 2.8 - o.d * 3) / 3.2, 0, 1)), x0 = o.sx * W, y0 = hz + (H - hz) * (.12 + .7 * o.sy), seen = smooth(-.12, .15, p[2]);
+      if (ft < 2.8 + o.d * 3) { o.x = -999; continue; }
+      x = x0 + (p[0] - x0) * u + Math.sin(u * Math.PI) * o.bend * W * .5 + Math.sin(clock * 1.3 + i) * 4 * D * (1 - u);
+      y = y0 + (p[1] - y0) * u - Math.sin(u * Math.PI) * H * .12;
+      o.x = x; o.y = y;
+      var lit = done || (ft > RT0 && i <= q), head = ft > RT0 && !done && i === Math.round(q);
+      al = smooth(0, .12, u) * (1 - u + u * seen);
+      s = (u < 1 ? 13 - 4 * u : lit ? 9 : 6) * D * (head ? 2 : 1) * (FG.sel === i ? 2.2 : 1) * (lit ? 1 + .12 * Math.sin(clock * 2.4 + i * 1.7) : 1);
+      glow(c, x, y, s, al * (u < 1 || lit ? 1 : .6));
+    }
+    c.globalAlpha = 1; c.globalCompositeOperation = 'source-over'; c.textAlign = 'center'; c.textBaseline = 'middle';
+    var fs = Math.round(clamp(R * .058, 11 * D, 17 * D)), ta = smooth(RT0 - .5, RT0 + 1, ft);
+    if (ta > 0) {
+      var n = done ? TOTAL : Math.min(TOTAL, Math.floor(q) + 1);
+      c.font = '900 ' + Math.round(fs * 1.25) + 'px Orbitron, sans-serif'; c.fillStyle = 'rgba(255,226,140,' + ta.toFixed(3) + ')'; c.shadowColor = 'rgba(0,0,0,.9)'; c.shadowBlur = 8 * D;
+      c.fillText(done ? TOTAL + (lang === 'en' ? ' CAPITALS · ONE JOURNEY' : ' HAUPTSTÄDTE · EINE REISE') : n + ' / ' + TOTAL + '  ' + worldName(n - 1, lang).toUpperCase(), G0.x, G0.y + R + fs * 2.4);
+      if (done) { c.font = '500 ' + Math.round(fs * .95) + 'px Orbitron, sans-serif'; c.fillStyle = 'rgba(225,240,255,' + (1 * smooth(0, 1.2, ft - RT0 - (TOTAL - 1) * RSEG)).toFixed(3) + ')'; c.fillText(lang === 'en' ? 'Spin the globe · tap a light' : 'Dreh die Kugel · tippe auf ein Licht', G0.x, G0.y + R + fs * 4.4); }
+      c.shadowBlur = 0;
+    }
+    if (FG.sel >= 0) {                                                       // Schild zur angetippten Stadt
+      o = FG.city[FG.sel];
+      if (o.z > 0) {
+        var t1 = worldName(FG.sel, lang), t2 = (lang === 'en' ? 'GATE ' : 'TOR ') + (FG.sel + 1), a1 = smooth(0, .25, clock - FG.selT);
+        c.font = '900 ' + Math.round(fs * 1.15) + 'px Orbitron, sans-serif'; var wd = Math.max(c.measureText(t1).width, fs * 6) + fs * 1.6, bx = clamp(o.x - wd / 2, 6 * D, W - wd - 6 * D), by = o.y - fs * 4.6;
+        c.globalAlpha = a1; c.fillStyle = 'rgba(8,6,30,.92)'; c.strokeStyle = 'rgba(255,214,120,.9)'; c.lineWidth = 1.2 * D;
+        c.beginPath(); if (c.roundRect) c.roundRect(bx, by, wd, fs * 3.4, fs * .5); else c.rect(bx, by, wd, fs * 3.4); c.fill(); c.stroke();
+        c.fillStyle = '#fff'; c.fillText(t1, bx + wd / 2, by + fs * 1.2);
+        c.font = '500 ' + Math.round(fs * .8) + 'px Orbitron, sans-serif'; c.fillStyle = '#ffd98a'; c.fillText(t2, bx + wd / 2, by + fs * 2.5); c.globalAlpha = 1;
+      }
+    }
+    c.restore();
+  }
+  function finInput() {                                                      // Drehen mit Maus / Finger (senkrechtes Wischen scrollt weiter die Seite)
+    var at = function (e) { var r = cv.getBoundingClientRect(); return [(e.clientX - r.left) * W / r.width, (e.clientY - r.top) * H / r.height]; };
+    var on = function () { return FG && finT > 6 && !dip; };
+    hero.addEventListener('pointerdown', function (e) {
+      if (!on() || (e.target.closest && e.target.closest('a,button'))) return;
+      var p = at(e); FG.drag = { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, t: e.timeStamp, p: p }; FG.vlo = 0;
+    });
+    window.addEventListener('pointermove', function (e) {
+      var d = FG && FG.drag; if (!d) return;
+      var r = cv.getBoundingClientRect(), k = 57.3 / (geomFin().R * r.width / W), dx = e.clientX - d.x, dy = e.clientY - d.y, dt = Math.max(8, e.timeStamp - d.t) / 1000;
+      if (Math.abs(e.clientX - d.x0) + Math.abs(e.clientY - d.y0) > 8) { FG.manual = true; FG.sel = -1; }
+      FG.lo -= dx * k; FG.la = clamp(FG.la + dy * k, -60, 60); FG.vlo = clamp(-dx * k / dt, -220, 220); d.x = e.clientX; d.y = e.clientY; d.t = e.timeStamp;
+    });
+    var up = function (e) {
+      var d = FG && FG.drag; if (!d) return; FG.drag = null; FG.idle = 0;
+      if (e.type === 'pointercancel') { FG.vlo = 0; return; }
+      if (Math.abs(e.clientX - d.x0) + Math.abs(e.clientY - d.y0) > 8) { if (e.timeStamp - d.t > 90) FG.vlo = 0; return; }
+      var best = -1, bd = 24 * D, i, o, m;
+      for (i = 0; i < FG.city.length; i++) { o = FG.city[i]; if (o.z <= .05) continue; m = Math.hypot(o.x - d.p[0], o.y - d.p[1]); if (m < bd) { bd = m; best = i; } }
+      FG.sel = best; FG.selT = clock; FG.vlo = 0; if (best >= 0) FG.manual = true;
+    };
+    window.addEventListener('pointerup', up); window.addEventListener('pointercancel', up);
+    var again = document.getElementById('again'); if (again) again.addEventListener('click', function () { startDip(START); });
+  }
 
   /* ---------- Teilchen, Boden, Welt zeichnen ---------- */
   var PT = [];
@@ -1672,8 +2136,9 @@
       else if (type === 'sparkle') { q = (t * p.v * .2 + p.p) % 1; x = p.x * W + Math.sin(t * p.w * .5 + p.p * 9) * 14 * D; y = H * .95 - (H * .9) * q; a = (.5 + .5 * Math.sin(t * p.w * 3 + p.p * 30)) * Math.sin(q * 3.1416) * p.a; r *= .9; }
       else { q = (t * p.v * (type === 'ash' ? 1.3 : 1) + p.p) % 1; y = H - (H - hz * .9) * q; x = p.x * W + Math.sin(t * p.w + p.p * 9) * 16 * D; a = Math.sin(q * 3.1416) * p.a; }
       if (a < .01) continue;
-      c.fillStyle = css(type === 'ember' || type === 'ash' ? mix(col, [255, 80 + (p.c * 120 | 0), 40], .3) : col, a); c.fillRect(x - r / 2, y - r / 2, r, r);
-      if (type === 'firefly') { c.fillStyle = css(col, a * .22); c.fillRect(x - r * 2, y - r * 2, r * 4, r * 4); }
+      q = type === 'ember' || type === 'ash' ? mix(col, [255, 80 + (p.c * 120 | 0), 40], .3) : col;
+      c.fillStyle = css(q, a * (type === 'firefly' ? .2 : .16)); c.beginPath(); c.arc(x, y, r * (type === 'firefly' ? 1.9 : 1.15), 0, 6.2832); c.fill();   // weicher Schein
+      c.fillStyle = css(q, a); c.beginPath(); c.arc(x, y, r * .5, 0, 6.2832); c.fill();                                                                       // runder Kern
     }
     c.globalCompositeOperation = 'source-over';
   }
@@ -1690,12 +2155,13 @@
     if (!e.done) { if (lvl < 2) now(k); else step(e); }
     if (e.done) c.drawImage(e.c, 0, 0);
     else { c.fillStyle = vgrad(c, 0, hz, [[0, css(e.T.sky[1])], [1, css(e.T.sky[3])]]); c.fillRect(0, 0, W, hz); c.fillStyle = css(e.T.fl[1]); c.fillRect(0, hz, W, H - hz); return; }
-    if (lvl < 2) floorLines(e.T, gp);
+    if (lvl < 2 && !e.T.noLines) floorLines(e.T, gp);
     if (lvl < 1) {
       c.globalCompositeOperation = 'lighter';
       for (i = 0; i < e.stars.length; i += 2) { var s = e.stars[i], a = (.5 + .5 * Math.sin(t * s.f + s.p)) * s.b * Math.pow(1 - s.y, .6) * .7 * e.T.sf; if (a < .03) continue; c.fillStyle = 'rgba(255,255,255,' + a.toFixed(3) + ')'; c.fillRect(s.x * W, s.y * hz * .86, s.s * D, s.s * D); }
       c.globalCompositeOperation = 'source-over';
       particles(e.T, t);
+      if (e.T.live) e.T.live(c, t, e);
     }
   }
 
@@ -1714,7 +2180,7 @@
     var Z = o.Z, al = Math.pow(Math.max(0, 1 - Z / (GN * GDZ + 1)), .9) * smooth(1.0, 1.3, Z);
     if (al < .004) return;
     var col = gateCol(o.k), lw = Math.max(1.6 * D, .05 * o.sc + 1.2 * D), c = ctx, fin = o.k >= TOTAL, ve = smooth(1.4, 5, Z);
-    if (fin && Z < 70) {                                                   // Tor 100: Sonnenstrahlen
+    if (fin && Z < 70) {                                                   // letztes Tor: Sonnenstrahlen
       var rx = o.cx, ry = o.yb - o.hl * .7, rg = c.createRadialGradient(rx, ry, 0, rx, ry, o.hw * 3.2);
       rg.addColorStop(0, css(col, .34 * al)); rg.addColorStop(1, css(col, 0)); c.globalCompositeOperation = 'lighter'; c.fillStyle = rg; c.fillRect(rx - o.hw * 3.3, ry - o.hw * 3.3, o.hw * 6.6, o.hw * 6.6);
       c.strokeStyle = css(col, .1 * al); c.lineWidth = Math.max(1, o.hw * .03); c.beginPath();
@@ -1739,7 +2205,7 @@
     var sz = o.hw * (o.big ? .24 : .2), ty = o.yb - o.hl - o.hw - sz * .55;   // Nummer über dem Scheitel
     if (sz >= 6 && sz < 140 && ty > 80 * D) {
       c.globalCompositeOperation = 'source-over'; c.font = '900 ' + Math.round(sz) + 'px Orbitron,"Segoe UI",system-ui,sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
-      var tx = fin ? '100' : pad3(o.k); c.lineJoin = 'round'; c.strokeStyle = css(col, .45 * al); c.lineWidth = sz * .3; c.strokeText(tx, o.cx, ty);
+      var tx = pad3(o.k); c.lineJoin = 'round'; c.strokeStyle = css(col, .45 * al); c.lineWidth = sz * .3; c.strokeText(tx, o.cx, ty);
       c.fillStyle = 'rgba(255,255,255,' + (.92 * al).toFixed(3) + ')'; c.fillText(tx, o.cx, ty);
     }
     c.globalCompositeOperation = 'source-over';
@@ -1762,12 +2228,13 @@
       gr.addColorStop(0, css(mix(T2.glow, [255, 255, 255], .3), eg)); gr.addColorStop(1, css(T2.glow, 0));
       ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = gr; ctx.fillRect(0, 0, W, H); ctx.globalCompositeOperation = 'source-over';
     }
+    if (finT > 0) finDraw();
     if (dipA > .002) { ctx.fillStyle = 'rgba(5,3,15,' + dipA.toFixed(3) + ')'; ctx.fillRect(0, 0, W, H); }
   }
 
   /* ---------- Die Reise: Tempo, Zähler, Finale ---------- */
-  var TEMPO = [[0, 5.6], [1, 5.4], [2, 5.0], [3, 4.6], [4, 4.2], [6, 3.9], [95, 3.9], [97, 4.3], [98, 4.8], [99, 5.4], [100, 6.0]];
-  var START = .1, FIN_AT = 100.3, FIN_HOLD = 15, gp = START, clock = 0, finT = 0, dipA = 0, dip = null;
+  var TEMPO = [[0, 5.6], [1, 5.4], [2, 5.0], [3, 4.6], [4, 4.2], [6, 3.9], [TOTAL - 5, 3.9], [TOTAL - 3, 4.3], [TOTAL - 2, 4.8], [TOTAL - 1, 5.4], [TOTAL, 6.0]];
+  var START = .1, FIN_AT = TOTAL + .3, gp = START, clock = 0, finT = 0, dipA = 0, dip = null;
   function period(g) {
     if (g <= TEMPO[0][0]) return TEMPO[0][1];
     for (var i = 1; i < TEMPO.length; i++) if (g < TEMPO[i][0]) { var a = TEMPO[i - 1], b = TEMPO[i]; return a[1] + (b[1] - a[1]) * (g - a[0]) / (b[0] - a[0]); }
@@ -1785,7 +2252,7 @@
     dip.t += dt;
     if (dip.ph === 0) {
       dipA = smooth(0, .55, dip.t) * 1;
-      if (dip.t >= .55) { gp = dip.tg; finT = 0; passedK = clamp(Math.floor(gp), 0, TOTAL); prepare(gp); dip.ph = 1; dip.t = 0; hudForce = true; }
+      if (dip.t >= .55) { gp = dip.tg; finT = 0; fgReset(); passedK = clamp(Math.floor(gp), 0, TOTAL); prepare(gp); dip.ph = 1; dip.t = 0; hudForce = true; }
     } else { dipA = 1 - smooth(0, .9, dip.t); if (dip.t >= .9) { dipA = 0; dip = null; } }
   }
   function tick(dt) {
@@ -1793,17 +2260,18 @@
     gp += speedAt(gp) * dt;
     var kp = clamp(Math.floor(gp), 0, TOTAL);
     if (kp > passedK) passedK = kp;
-    if (gp >= FIN_AT && !dip) { finT += dt; if (finT > FIN_HOLD) startDip(START); }
+    if (gp >= FIN_AT) { if (!dip || dip.ph === 0) { finT += dt; finStep(dt); } }
   }
 
   /* ---------- Anzeige (Zähler, Welt, Finale) ---------- */
-  var lastN = -1, lastW = -1, lastLang = '', lastBar = -1, lastFin = false, hudForce = false;
+  var lastN = -1, lastW = -1, lastLang = '', lastBar = -1, lastFin = false, lastGl = false, hudForce = false;
   function hud() {
     var n = gp >= TOTAL ? TOTAL : clamp(Math.floor(gp) + 1, 1, TOTAL), w0 = clamp(Math.floor(gp), 0, TOTAL), lang = root.getAttribute('data-lang') === 'en' ? 'en' : 'de', p = clamp(gp / TOTAL, 0, 1), fin = finT > 1.2;
     if (n !== lastN && elN) { elN.textContent = pad3(n); lastN = n; }
     if (elBar && Math.abs(p - lastBar) > .0015) { elBar.style.transform = 'scaleX(' + p.toFixed(4) + ')'; lastBar = p; }
     if (elW && (w0 !== lastW || lang !== lastLang || hudForce)) { elW.textContent = worldName(w0, lang); lastW = w0; lastLang = lang; hudForce = false; if (elW.classList) { elW.classList.remove('pop'); void elW.offsetWidth; elW.classList.add('pop'); } }
     if (fin !== lastFin) { lastFin = fin; hero.classList.toggle('is-finale', fin); }
+    var gl = finT > 7 && !dip; if (gl !== lastGl) { lastGl = gl; hero.classList.toggle('is-globe', gl); }
   }
 
   /* ---------- Grösse ---------- */
@@ -1846,5 +2314,6 @@
     if ('IntersectionObserver' in window) new IntersectionObserver(function (es) { es[0].isIntersecting && !document.hidden ? start() : stop(); }, { threshold: .02 }).observe(cv); else start();
     document.addEventListener('visibilitychange', function () { if (document.hidden) stop(); else start(); });
   }
-  window.__gates = { at: function (g, t) { gp = g; clock = t || 0; passedK = clamp(Math.floor(g), 0, TOTAL); prepare(g); render(g, clock); hud(); }, world: function (k) { return now(k).c; }, names: function () { var o = [], k; for (k = 0; k <= TOTAL; k++) o.push(worldName(k, 'de')); return o; }, dim: function () { return [W, H, D, hz]; }, state: function () { return { gp: gp, finT: finT, qual: qual, avg: avg }; }, tick: function (dt) { tick(dt); render(gp, clock); hud(); ahead(gp); }, stop: stop };
+  finInput();
+  window.__gates = { fin: function (s) { gp = FIN_AT + .2; passedK = TOTAL; prepare(gp); if (!FG) fgInit(); fgReset(); finT = 0; var i; for (i = 0; i < s * 30; i++) { finT += 1 / 30; finStep(1 / 30); } clock = s; render(gp, clock); hud(); },  at: function (g, t) { gp = g; clock = t || 0; passedK = clamp(Math.floor(g), 0, TOTAL); prepare(g); render(g, clock); hud(); }, world: function (k) { return now(k).c; }, names: function () { var o = [], k; for (k = 0; k <= TOTAL; k++) o.push(worldName(k, 'de')); return o; }, dim: function () { return [W, H, D, hz]; }, state: function () { return { gp: gp, finT: finT, qual: qual, avg: avg }; }, tick: function (dt) { tick(dt); render(gp, clock); hud(); ahead(gp); }, stop: stop };
 })();
