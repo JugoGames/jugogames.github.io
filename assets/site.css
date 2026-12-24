@@ -151,7 +151,18 @@ h2.title{font-size:clamp(25px,4.2vw,44px);letter-spacing:.07em;text-transform:up
 }
 @media (max-width:520px){.hero-in .btn{width:100%;max-width:340px}.hero-in .btn-row{flex-direction:column}.hud-w{font-size:10px}}
 @media (max-width:599px){.nav-in{gap:12px}}
-@media (max-width:350px){.nav-in{padding-left:14px;padding-right:14px;gap:10px}.snd{width:40px;height:40px}.brand{font-size:13px;letter-spacing:.13em;gap:8px}.brand img{width:30px;height:30px}.lang button{padding:8px 9px}.btn{font-size:13px;letter-spacing:.07em;padding-left:14px;padding-right:14px}}
+/* Kopfzeile auf schmalen Handys: Logo, Name, Ton-Knopf und DE/EN nebeneinander, nie uebereinander.
+   Notfalls (z. B. sehr grosse Schrifteinstellung) wird der Name gekuerzt statt ueberdeckt. */
+.nav-in .brand{min-width:0}
+.nav-in .brand img{flex:none}
+.nav-in .brand span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;line-height:1.35}
+.lang{flex:none}
+@media (max-width:420px){.nav-in{padding-left:14px;padding-right:14px;gap:10px}.nav-in .snd{width:40px;height:40px}.nav-in .brand{font-size:13px;letter-spacing:.13em;gap:8px}.nav-in .brand img{width:30px;height:30px}.lang button{padding:8px 9px}}
+@media (max-width:340px){.nav-in{gap:8px}.nav-in .brand{font-size:12px;letter-spacing:.09em}}
+@media (max-width:310px){.nav-in .brand span{display:none}}
+/* Tablet hochkant: Menuepunkte etwas enger, damit sie den Namen nicht ueberdecken */
+@media (min-width:761px) and (max-width:899px){.nav-in{gap:12px}.nav-links{gap:0}.nav-links a{font-size:12px;letter-spacing:.05em;padding:10px 8px}}
+@media (max-width:350px){.btn{font-size:13px;letter-spacing:.07em;padding-left:14px;padding-right:14px}}
 @media (max-height:620px) and (min-width:900px){.crest{width:min(16vw,140px)}.tagwrap{margin:.5em 0 1em}}
 
 /* ---------- Karten & Raster ---------- */
